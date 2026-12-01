@@ -3,10 +3,55 @@
 StoreSCP Installation and Setup
 ===============================
 
-Montreal
-++++++++
+DCMTK ``storescp`` accepts DICOM images from a sender such as a scanner, PACS,
+or DCMTK ``storescu``. For the single-host stack and its bundled DICOM test
+study, follow :doc:`/COMPOSE_DEPLOYMENT`. For the pinned Calgary demo, follow
+:doc:`/VAGRANT_DEPLOYMENT`. The manual examples below refer to earlier
+site-specific stack revisions.
 
-#. Make sure to have cloned the unf `stack repository <https://gitlab.unf-montreal.ca/ni-dataops/stack.git>`_ and switched to the ``montreal`` branch and switch to the ``stack`` repository. If you have not already, you can also go ahead and ``git clone ssh://git@gitlab.unf-montreal.ca:222/ni-dataops/containers.git`` to get the containers.
+Local BIDS-flux Swarm
++++++++++++++++++++++
+
+After configuring GitLab and building the ``dicom_indexer`` image, enable
+``dicom_endpoint`` in ``BIDSflux_stack.yml`` on the Swarm manager. Set
+``CI_SERVER_HOST`` to the GitLab hostname, ``GITLAB_REMOTE_NAME`` to ``origin``,
+and ``GITLAB_BOT_USERNAME`` and ``GITLAB_BOT_EMAIL`` to the receiver account's
+details. Mount the ``dicom_bot_token``, ``s3_id``, and ``s3_key`` secrets at the
+paths shown in the stack file. For the first deployment, replace the unused
+placeholder ``dicom_bot_token`` with the generated ``DICOM_API_TOKEN``.
+
+Keep the image's entrypoint so it can load the secrets. Replace the sample
+``entrypoint`` in the service with this ``command``. Compose expands the
+settings exported from ``.env``. DCMTK substitutes the completed study directory
+for ``#p`` and runs the Python indexer.
+
+.. code-block:: yaml
+
+   command:
+     - /usr/bin/storescp
+     - --aetitle
+     - ${STORESCP_AET}
+     - --promiscuous
+     - --output-directory
+     - /tmp
+     - --sort-conc-studies
+     - study
+     - --eostudy-timeout
+     - "60"
+     - --exec-on-eostudy
+     - >-
+       python /indexer/index_dicom.py
+       --gitlab-url '${GITLAB_SERVER}'
+       --storage-remote '${S3_URL_PATTERN}'
+       --gitlab-group-template '${GITLAB_INDEXER_GROUP_TEMPLATE}' "#p"
+     - "${STORESCP_PORT}"
+
+Deploy the updated service as described in :ref:`local-stack-deployment-stage2`.
+
+Montréal receiver
++++++++++++++++++
+
+#. Clone the UNF `stack repository <https://gitlab.unf-montreal.ca/ni-dataops/stack.git>`_, open the checkout, and switch to the ``montreal`` branch. If needed, clone the containers repository with ``git clone ssh://git@gitlab.unf-montreal.ca:222/ni-dataops/containers.git``.
 
 #. Create a dicom data endpoint directory on the manager node (server-1):
 
@@ -15,11 +60,11 @@ Montreal
         mkdir -p /data/dicom_endpoint
 
 
-Calgary
-+++++++
+Calgary receiver
+++++++++++++++++
 
-Docker Swarm Installation
--------------------------
+Calgary Swarm deployment
+------------------------
 
 #. Clone the unf `stack repository <https://gitlab.unf-montreal.ca/ni-dataops/stack.git>`_.
 
@@ -35,24 +80,20 @@ Docker Swarm Installation
 
     .. code-block:: bash
 
-        sudo docker secrets create name-of-secret secret-file
-        # secret-file can be any text file containing the needed information.
-        # OR
-        echo "xxxxxxxxxx" | docker secret create name-of-secret -
-        # make sure to remove the entry from the server's history
+        sudo docker secret create name-of-secret /path/to/private-secret-file
 
 .. important:: 
    
    Make sure that the docker-compose file is pointing to those secrets for their use inside the container.
 
 .. important::
-   Make sure that the docker-compose file point the service deployment to the manager node using the constraints. 
+   Constrain the service to the manager node using the Compose file.
 
-      .. code:: yml
+      .. code-block:: yaml
 
          deploy:
-         placement:
-               constraints:
+           placement:
+             constraints:
                - node.hostname == manager-node.ca
 
 
@@ -65,30 +106,18 @@ Docker Swarm Installation
 
     .. important:: 
 
-        In docker swarm in order to mount a volume to a container, such volume must exist. This is not necessary using docker compose where directories are created if missing.
+        Create each bind-mount source directory on the node that runs the service before deploying the stack.
 
-#. More documentation on how to automatically and securely deploy the storescp environmental variables using ``docker secrets`` to come.
+#. If the service fails to start, inspect its tasks with ``docker stack ps --no-trunc cpip`` and then check the receiver service logs.
 
-#. Debugging
+Calgary Compose deployment
+--------------------------
 
-    .. note:: 
-
-        Check `this <https://stackoverflow.com/questions/55087903/docker-logs-errors-of-services-of-stack-deploy>`_ post for debugging.
-
-    .. important:: 
-
-        In docker swarm, in order to mount a volume to a container, such volume must exist. This is not necessary using docker compose where directories are created if missing.
-
-Docker Compose Installation
----------------------------
-
-StoreSCP stands for ``"Store Service Class Provider"``. In the DICOM network communication model, a Service Class Provider (SCP) is an entity that provides services to a Service Class User (SCU). In this case, ``storescp acts as a receiver (server)`` in a network exchange where it accepts DICOM images or data sent over the network from a sender (client), which is typically a SCU like a PACS system, MRI or CT scanner, or another workstation.
-
-The C-PIP pipeline will have a StoreSCP container listening for DICOMS sessions being pushed from the MRI. StoreSCP deployment is simple since it relies on docker and all the configuration/code is already in a GitHub repository.
+In the Calgary C-PIP deployment, a StoreSCP container receives DICOM studies from the MRI scanner. The deployment configuration is in the Calgary GitLab repository.
 
 #. First, make sure you have :ref:`docker and docker compose <dockerinstall>` installed.
 
-#. Then clone the GitHub repository `https://gitlab.com/cal_cpip/calgary-servers.git <https://gitlab.com/cal_cpip/calgary-servers.git>`_ which will contain the required configurations, dockerfiles, and docker compose files.
+#. Clone the `Calgary deployment repository <https://gitlab.com/cal_cpip/calgary-servers.git>`_. It contains the configuration, Dockerfiles, and Compose files.
 
    .. note:: 
 

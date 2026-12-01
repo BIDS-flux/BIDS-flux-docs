@@ -1,37 +1,30 @@
-<div style="text-align: center;">
-    <h1>BIDS-flux documentation</h1>
-</div>
-<div style="text-align: center;">
-    <img src="source/img/qr_download.png" alt="ReadTheDocs" width="50%">
-</div>
+# BIDS-flux documentation
 
+BIDS-flux manages neuroimaging data and automates processing with BIDS,
+DataLad, GitLab, and MinIO. The published guides are available on
+[Read the Docs](https://bids-flux-docs.readthedocs.io/en/latest/).
 
-## Forked from:
+## Choose a deployment
 
-[![Documentation Status](https://cpip-docs.readthedocs.io/en/latest/)](https://docs.cneuromod.ca/en/latest/?badge=latest)
+- [Single-host Docker Compose](source/COMPOSE_DEPLOYMENT.rst) runs the DICOM-to-BIDS workflow on one Docker host.
+- [Public HTTPS with Let's Encrypt](source/PUBLIC_HTTPS.rst) adds certificates for GitLab and MinIO on a domain you control.
+- [Two-node Swarm demo with Vagrant and pyinfra](source/VAGRANT_DEPLOYMENT.rst) reproduces the Calgary data and processing servers on a Linux host.
 
-This is the technical documentation of the Courtois project on neuronal modelling (Courtois NeuroMod). The most recent version of the docs is published on [docs.cneuromod.ca](http://docs.cneuromod.ca/en/latest/). The docs are built using the [sphinx](http://www.sphinx-doc.org!) library. Content is mostly composed of markdown files (with a few .rst) located in `source`, and the website itself is located in `build`. All `source` changes on the master branch will automatically update the website, through integration with [readthedocs](https://readthedocs.org/). To test updates to the website locally, clone or download this repository, install the dependencies (python3) using:
+The [legacy manual Swarm guide](source/INSTALLATION.rst) records the earlier
+installation steps. The documentation was adapted from the
+[Courtois NeuroMod documentation](https://docs.cneuromod.ca/en/latest/).
 
+## Build the documentation locally
+
+Install Python 3.12. From the repository root, run the following in a
+Linux or macOS shell or in Windows PowerShell. On systems where Python is
+installed as `python3`, substitute that command for `python`.
+
+```sh
+python -m pip install -r requirements.txt
+python -m sphinx -b html source build/html
 ```
-pip install sphinx_copybutton
-```
-then 
 
-```
-pip install -r requirements.txt
-```
-
-and then type
-```
-make html
-```
-which will update the content inside `build`. Note that some changes (e.g. change in the table of content) require to delete the content of `build` before compiling in order to get a clean build.
-
-Here is an overview of the content files, which are located inside the `source` folder:
-  * `index.rst`: this describes the documents to include in the documentation, as a list of files. For example, the line `REVIEWER` means that `REVIEWER.md` will be included (it is not necessary to add the extension). 
-  * `OVERVIEW.rst`: content of the landing page.
-  * `<FILE>.md`: a section of the documentation, in markdown format. For example `REVIEWER.md`. This content needs to be listed in `index.rst` in order to be included in the documentation. It is not automatically detected. 
-  * `img`: this folder contains images. It can be referenced as `img/my_img.png` in the docs. 
-  * `_static`: this folder contains document that are linked inside the documentation. 
- 
-
+Open `build/html/index.html` in your browser. Start with
+[`source/index.rst`](source/index.rst) to update navigation and
+[`source/OVERVIEW.rst`](source/OVERVIEW.rst) to edit the homepage.

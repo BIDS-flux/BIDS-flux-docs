@@ -2,6 +2,6 @@
 
 ## 2025-alpha
 
-BIDS-flux-docs `2025-alpha` release includes the following sub-datasets:
+The BIDS-flux `2025-alpha` release lists the following sub-dataset.
 
  * `anat` : with up to X sessions per participant

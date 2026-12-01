@@ -1,8 +1,16 @@
-BIDS-flux: A Scalable FAIR Data Management Platform Tailored for Multi-site Neuroimaging Research
-=====
+BIDS-flux platform overview
+===========================
+
 .. image:: img/Overview.png
 
-Welcome to the documentation for the BIDS-flux neuroinformatics platform. This documentation provides an in-depth guide to the deployment, configuration, functionality, and usage of the BIDS-flux infraestructure.
+Welcome to the documentation for the BIDS-flux neuroinformatics platform. This site covers deployment, configuration, and use of the BIDS-flux infrastructure.
+
+Deployment guides
+-----------------
+
+- :doc:`COMPOSE_DEPLOYMENT` shows how to run the workflow on one Docker host.
+- :doc:`PUBLIC_HTTPS` adds publicly trusted certificates to the Compose stack using a domain you control.
+- :doc:`VAGRANT_DEPLOYMENT` reproduces the separate data and processing servers on a Linux virtualization host.
 
 About
 -----
@@ -54,13 +62,13 @@ Reusable
    This documentation is a work in progress, and we are continuously updating and expanding it to provide you with the most comprehensive and helpful information. Thank you for your patience.
 
 Resulting Standardized Data Structure
-------------------------
+-------------------------------------
 
 The resulting data structure follows the BIDS standard, ensuring that all datasets are well-organized and easily accessible for analysis and sharing. Each dataset includes raw imaging data Sourcedata/dicoms, bids data, and processed derivatives (fmriprep, qsiprep, qsirecon), all version-controlled and linked through Datalad inside GitLab (You can explore this structure in: `NKI-RS dataset <https://gitlab.unf-montreal.ca/Milham/NKI-RS>`_).
 
 .. image:: img/bids_structure_example.png
 
-Now imagine that you have multiple sites collecting data for this same project all of which produce the same structure. These datalad metadata datasets can be then integrated into a cloud platform centralized repository facilitaing data discovery, analyses, and collaboration (`Federated NKI-RS dataset <https://git.cpipstudy.org/NKI-RS>`_) while maintaining control over data data access.
+Sites collecting data for the same project can use this structure and integrate their DataLad datasets into a central repository. The `federated NKI-RS dataset <https://git.cpipstudy.org/NKI-RS>`_ shows how sites can support discovery, analysis, and collaboration while retaining control over data access.
 
 .. image:: img/federated_bids_structure_example.png
 
@@ -80,10 +88,10 @@ The **BIDS-flux** infrastructure is designed to scale and adapt flexibly to vari
 - **One centralized data repository** to aggregate data from multiple sites, enabling efficient collaboration, centralized data management, backups, and sharing of BIDS-compatible derivatives.
 - Widely accessible to the scientific community, with controlled access to sensitive data.
 
-Example Deployment: Canadian Paediatric Imaging Platform (`C-PIP <cpip.org>`_)
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Example deployment for C-PIP
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The **Canadian Paediatric Imaging Platform** (`C-PIP <cpip.org>`_) is a three-year longitudinal study involving approximately 750 participants. Each participant undergoes MRI scans (`MRI protocol <TODO.org>`_) annually, along with neuropsychological assessments. The resulting data and derivatives are managed according to the Brain Imaging Data Structure (BIDS) standard, with the dataset continuously expanding as additional BIDS-compatible derivatives become available.
+The `Canadian Paediatric Imaging Platform (C-PIP) <https://cpip.org/>`_ is a three-year longitudinal study involving approximately 750 participants. Each participant undergoes annual MRI scans and neuropsychological assessments. The team manages the data and derivatives according to the Brain Imaging Data Structure (BIDS) standard.
 
 Hardware specifications for C-PIP include:
 
@@ -97,8 +105,9 @@ Hardware specifications for C-PIP include:
 
 **Centralized data repository**:
  - Provides centralized data pooling from all sites, BIDS-standard data storage, derivative management, comprehensive backup, and archival capabilities. The following resources were estimated for the duration of the project.
- .. image:: img/green-server-resources.png
-  :width: 600px
+
+.. image:: img/green-server-resources.png
+   :width: 600px
 
 This modular approach allows flexibility and scalability to efficiently handle large-scale imaging and associated data management tasks.
 
@@ -107,10 +116,10 @@ Software Stack
 
 **BIDS-flux** is built to work on a **Linux** operating system with the following software stack:
 
-Local Infrastructure
-^^^^^^^^^^^^^^^^^^^^
+Local software
+^^^^^^^^^^^^^^
 
-The local infrastructure is designed to be deployed locally at each site =======
+Each site runs its own local services.
 
 - **Docker** - Containerization and reproducibility https://docs.docker.com/
 - **Git** - Version control for code and data https://git-scm.com/doc
@@ -119,14 +128,15 @@ The local infrastructure is designed to be deployed locally at each site =======
 - **GitLab** - Workflow orchestration and version control https://docs.gitlab.com/
 - **MinIO** - Object storage for raw and processed data https://min.io/docs/minio/linux/index.html
 - **Heudiconv** - DICOM to BIDS conversion https://heudiconv.readthedocs.io/en/latest/
-- **NiPreps** - Neuroimaging PREProcessing toolS https://www.nipreps.org/ 
+- **NiPreps** - Neuroimaging preprocessing tools https://www.nipreps.org/
 - **BIDSApps** - Containerized reproducible processing workflows
 - **NeuroLibre** (coming soon) - Executable, reproducible preprints
 - **DataVerse** (coming soon) - Long-term archival and publication
 - **BinderHub** (coming soon) - Interactive exploration and analysis
 
-Centralized Infrastructure
-^^^^^^^^^^^^^^^^^^^^^^^^^^
+Centralized services
+^^^^^^^^^^^^^^^^^^^^
+
 - **Docker** - Containerization and reproducibility https://docs.docker.com/
 - **Git** - Version control for code and data https://git-scm.com/doc
 - **Gitea** - Workflow orchestration and version control https://docs.gitea.com/
@@ -138,7 +148,7 @@ Centralized Infrastructure
 - **Keycloak** - Authentication and authorization https://www.keycloak.org/docs/latest/server_admin/index.html
 - **Traefik** - Reverse proxy and load balancer https://doc.traefik.io/traefik/
 
-If you have any questions or need assistance, feel free to post an issue to [https://github.com/BIDS-flux/BIDS-flux-docs/issues].
+For assistance, open an issue in the `BIDS-flux documentation repository <https://github.com/BIDS-flux/BIDS-flux-docs/issues>`_.
 
 .. image:: img/logo_chusj.jpeg
   :width: 200px

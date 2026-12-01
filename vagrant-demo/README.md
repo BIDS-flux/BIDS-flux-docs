@@ -1,10 +1,11 @@
 # BIDS-flux local Vagrant demo
 
-Two-VM, single-laptop reproduction of the `ni-dataops` deployment that the
-BIDS-flux project actually runs in production. Tracks the upstream
-`calgary` branch verbatim — `source/INSTALLATION.rst` in this repo
-describes a different, abandoned branch (`stack_refactor`); see
-[`TODO.md`](TODO.md) for the docs ↔ upstream divergence table.
+This demo uses two VMs on a Linux host to reproduce the pinned Calgary
+deployment. Follow the [Vagrant and pyinfra guide](../source/VAGRANT_DEPLOYMENT.rst)
+for the full walkthrough, including the manual GitLab token step and the
+known runner and receiver gaps. For one Docker host, use the
+[Compose deployment guide](../source/COMPOSE_DEPLOYMENT.rst).
+See [`TODO.md`](TODO.md) for details on differences from the legacy stack.
 
 | VM     | Role                                | Hostname                       | Private IP      | Forwarded host ports                                        |
 |--------|-------------------------------------|--------------------------------|-----------------|-------------------------------------------------------------|
@@ -18,7 +19,7 @@ The hostnames look funny on purpose: the upstream `docker-compose.stack.yml` pin
 ## Prerequisites on the host
 
 - Vagrant ≥ 2.2 with the `vagrant-libvirt` plugin
-- libvirt + qemu/kvm (typhon and washoe replacement both have ≥ 32 GB RAM, sufficient for 12 + 8 GB allocations)
+- libvirt with QEMU/KVM and enough host memory for the 12 GiB and 8 GiB guests
 - Python ≥ 3.10 with `pyinfra` available (`pipx install pyinfra` or a venv)
 - ssh client
 - *(optional, for nice URLs)* add to the host `/etc/hosts`:
@@ -32,7 +33,7 @@ cd vagrant-demo
 make init                # git submodule update --init for the four upstream repos
 make up                  # boot both VMs
 make deploy              # phases 1..4 (4 is partly manual: GitLab root PAT)
-make smoke               # curl health endpoints on the host
+make smoke               # print endpoint and Swarm diagnostics
 ```
 
 `make deploy` chains:
@@ -52,9 +53,8 @@ make smoke               # curl health endpoints on the host
                                 wait for gitlab healthy, run post-install if
                                 GITLAB_TOKEN is set)
 
-Each step is idempotent and can be re-run on its own. To regenerate the
-SSH config after a `vagrant reload` or destroy/up cycle: `rm $(make -p
-2>/dev/null | awk '/^SSH_CONFIG /{print $$3}')` then `make ssh-config`.
+To refresh SSH settings after a `vagrant reload` or destroy/up cycle,
+run `make clean-cache` and then `make ssh-config` on the Linux host.
 
 ## Manual gate (after first deploy)
 

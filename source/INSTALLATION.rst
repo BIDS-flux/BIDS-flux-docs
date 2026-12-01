@@ -1,20 +1,29 @@
 .. _software-stack-deployment:
 
-Software Stack Deployment
----------------------
+Legacy manual Swarm deployment
+==============================
 
-This page will go through how to get started with the software stack installation. We will break down the process into pre-requisites, local infrastructure, with two stages of configuration and deployment, and finally the centralized infrastructure.
+This page preserves the historical manual Swarm and centralized infrastructure instructions.
+Some filenames and provisioning scripts refer to earlier stack branches. Check them
+against the specific revision before using the examples.
+
+For the current one-host workflow, follow :doc:`COMPOSE_DEPLOYMENT`.
+For the pinned two-node Calgary deployment, follow :doc:`VAGRANT_DEPLOYMENT`.
+
+Run the server commands below on Linux. From macOS Terminal or Windows
+PowerShell with OpenSSH, connect to the Linux machine with
+``ssh operator@linux-host`` and run the commands in the remote shell.
 
 .. note:: 
 
     The centralized infrastructure is not required for the local infrastructure to work, but it is recommended for larger projects with multiple sites and a large amount of data.
 
-Pre-requisites
-^^^^^^^^^^^^^^
+Prerequisites
+^^^^^^^^^^^^^
 
 As explained in the :ref:`hardware requirements <hardware-requirements>` section, the BIDS-flux infrastructure recommends using two local servers and one centralized server to ensure secure and efficient functionality. One server should have ample storage and moderate compute power, while the other should have limited storage but high computational power. The centralized server should have robust storage and sufficient computational power to handle data from all sites.
 
-Both local and centralized infrastructures will rely on `docker <https://docs.docker.com/>`_ , specifically using `docker-compose <https://docs.docker.com/compose/>`_ and `docker swarm mode <https://docs.docker.com/engine/swarm/swarm-mode/>`_ to run the services. ``Super user permissions will be required``. Additionally, both local and centralized servers/VMs will use DataLad (which wraps Git and Git-annex) for data management and version control. Docker swarm mode was selected to take advantage of the built-in secret features and the ability to scale services across multiple servers if necessary.
+The servers use `Docker <https://docs.docker.com/>`_ and `Docker Swarm mode <https://docs.docker.com/engine/swarm/swarm-mode/>`_ for the stack. Mercure uses `Docker Compose <https://docs.docker.com/compose/>`_. The commands below assume you can run Docker with ``sudo``. DataLad uses Git and Git-annex to manage and version data.
 
 Install Docker on all servers/VMs by following the official Docker documentation for your specific Linux distribution: `install docker <https://docs.docker.com/engine/install/ubuntu/>`_ and `docker compose <https://docs.docker.com/compose/install/linux/>`_. You can verify the installation with the following command:
 
@@ -23,15 +32,13 @@ Install Docker on all servers/VMs by following the official Docker documentation
     sudo docker --version
     sudo docker run hello-world
 
-Install ``DataLad`` in all the servers/VMs. Follow the official documentation to `install Datalad <https://handbook.datalad.org/en/latest/intro/installation.html>`_ for your correct linux distribution. You can run the following command to check if git is installed correctly:
+Install DataLad on the servers by following the `DataLad installation guide <https://handbook.datalad.org/en/latest/intro/installation.html>`_. Verify that DataLad, Git, and Git-annex are available.
 
 .. code-block:: bash
 
-    datalad status
-
-.. note:: 
-
-    Git and Git-annex will need to be installed for datalad to work properly. Carefully follow the instructions in the `DataLad installation guide <https://handbook.datalad.org/en/latest/intro/installation.html>`_ to install them.
+    datalad --version
+    git --version
+    git annex version
 
 Local Infrastructure
 ^^^^^^^^^^^^^^^^^^^^
@@ -49,25 +56,13 @@ Each local server/VM will need to have docker engine running which we will use t
 
         a. GitLab Runner
 
-#. On the ``Data Server`` you will run the following command to initialize the ``docker swarm manager node`` .
+#. Initialize the Docker Swarm manager on the data server. Use its IP address on the network shared by both servers.
 
     .. code:: bash
 
-        docker swarm init --dport 9789
+        sudo docker swarm init --advertise-addr <data-server-ip>
 
-    This command will initialize the docker swarm and will return a token that you will need to run on the ``Processing Server``. The output should look something like this:
-
-    .. code-block:: bash
-
-        Swarm initialized: current node (dxn1zf6l61qsb1josjja83ngz) is now a manager.
-
-        To add a worker to this swarm, run the following command:
-
-            sudo docker swarm join \
-            --token SWMTKN-1-49nj1cmql0jkz5s954yi3oex3nedyz0fb0xx14ie39trti4wxv-8vxv8rssmk743ojnwacrr2e7c \
-            --advertise-addr 192.168.99.100:2377
-
-        To add a manager to this swarm, run 'docker swarm join-token manager' and follow the instructions.
+    Docker prints the worker join command. Use its token for the next step.
 
     .. warning::
         
@@ -78,17 +73,17 @@ Each local server/VM will need to have docker engine running which we will use t
         Make sure that your network is configured correctly and that the ``data`` and ``processing servers/VMs`` can communicate with each other on the required ports by docker https://docs.docker.com/engine/swarm/swarm-tutorial/#open-protocols-and-ports-between-the-hosts.
 
 
-#. Go into the worker node (``processing server``) and run the following command with the information obtained from the previous command.
+#. Join the processing server to the swarm using the command printed by the manager.
 
     .. code:: bash
 
-        docker swarm join --token TOKEN --advertise-addr <IP-ADDRESS-OF-WORKER-1> <IP-ADDRESS-OF-MANAGER>:2377
+        sudo docker swarm join --token <worker-join-token> <data-server-ip>:2377
 
-#. Create an attachable docker overlay network. This network will be used by all the services to securely communicate to each other.
+#. Create the attachable overlay network on the Swarm manager so the services can communicate across both servers.
 
     .. code:: bash
 
-        docker network create --driver=overlay --attachable BIDS-flux-net --gateway=192.11.0.2
+        sudo docker network create --driver overlay --attachable BIDS-flux-net
 
 
 #. Once you have Docker, Git installed, and the docker swarm configured, you can start deploying the services. You will need to clone the software stack git repository which contains the docker-compose yaml files to deploy the services into the manager node in this case this will be the ``data server``.
@@ -136,18 +131,17 @@ Configuration Stage 1
         STORAGE_SERVER_HOST=data-server.org
         PROC_SERVER_HOST=proc-server.org
 
-#. The ``.env`` file also contains information regarding the directory were in the filesystem will the infraestructure be storing all its data for future backups.
+#. Set the host directories in ``.env`` to control where the services store their data.
 
     .. code-block:: bash
 
-        # This location is usually standard but feel free to modify is required
         GITLAB_HOME=/srv/gitlab
         MERCURE_BASE=/opt/mercure
         MINIO_HOME=/mnt/minio-disks
 
     .. warning:: 
 
-        Mare sure that the directories exist, otherwise docker wearm will fail to start the services.
+        Create the bind-mount directories on the nodes where the corresponding services will run before deploying the stack.
 
 #. If you are using the recommended Mercure, you will require to configure some fields of the ``config/mercure-conf/default_mercure.json`` to: 
 
@@ -158,32 +152,41 @@ Configuration Stage 1
 
     .. note::
 
-        This step can be manually finetunned using the `Mercure GUI` once Mercure has been installed.
+        You can update these settings in the Mercure interface after installation.
         
     .. note::
 
-        You may have noticed that the mercure service is not included in the `` BIDSflux-stack.yml`` file, this is okay. Currently, ``Mercure`` needs to be installed using `docker-compose` as opposed to `docker swarm`, but don't worry, we will install it right after. 
+        Mercure has a separate Compose file. Deploy it during :ref:`local-stack-deployment-stage2`.
 
 .. _local-stack-deployment-stage1:
 
 Stack Deployment Stage 1
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-#. One you have completed the initial configuration, we need to deploy de secrets for the docker-warm services by running the ``deploy/generate_secrets.sh``. This command will create the secrets required for the deployment of the services.
+#. From the ``local-stack`` checkout on the Swarm manager, create the secrets for the services.
 
     .. code-block:: bash
         
         bash deploy/generate_secrets.sh
 
+    The script creates the storage secrets and a placeholder receiver token. For a new swarm, create the external ``gitlab_root_password`` secret separately from a private file containing the password you want to use.
+
+    .. code-block:: bash
+
+        sudo docker secret create gitlab_root_password /path/to/private-password-file
+
     .. important::
 
         The secrets will only be displayed once so make sure to store them in a safe place.
 
-#. You will need to run the following command to initiate the docker swarm for the BIDSflux infraestructure. This will create a new docker stack where the docker swarm services will be deployed.
+#. Export the settings from ``.env`` before deploying. ``docker stack deploy`` reads settings from its environment. Keep that environment available for the stage-two deployment.
 
     .. code-block:: bash
         
-        sudo docker stack deploy -c BIDSflux_stack.yml BIDSflux
+        set -a
+        . ./.env
+        set +a
+        sudo -E docker stack deploy -c BIDSflux_stack.yml BIDSflux
 
     .. note::
 
@@ -193,7 +196,7 @@ Stack Deployment Stage 1
 
     .. code-block:: bash
 
-        sudo docker services ls
+        sudo docker stack services BIDSflux
 
     This should return some information of the deployment status, for example, the gitlab service.
 
@@ -214,7 +217,7 @@ Stack Deployment Stage 1
 
         .. code-block:: bash
 
-            sudo docker stack ps BIDSflux --no-trunc | grep <Service with 0/1 replicas>
+            sudo docker stack ps --no-trunc BIDSflux
 
 #.  You now should have all BIDSflux services running with 1/1 replicas, so, it is time to move to the next configuration stage.
 
@@ -223,17 +226,17 @@ Stack Deployment Stage 1
 Configuration Stage 2
 ~~~~~~~~~~~~~~~~~~~~~
 
-#. Run the ``mercure-setup.sh`` script in preparation for the Mercure deployment, this script will create some of the required directories and assign the correct USERNAME and permissions for mercure to run properly.
+#. If you selected Mercure, run ``mercure-setup.sh`` to create its directories and set their ownership and permissions.
 
     .. code-block:: bash
 
         bash mercure-setup.sh
 
-#. We need to create a root user ``GITLAB_TOKEN``. For this you will need to go to your browser and open the GitLab instance, log in, and create a ``GITLAB_TOKEN`` that we will need for the following steps. You can do this by going to the URL defined by your ``DOMAIN_NAME`` in the ``.env`` file."
+#. Sign in to GitLab as ``root`` and create a personal access token for the provisioning scripts. Open the GitLab URL configured for your deployment.
 
     .. code-block:: bash
 
-        https://<DOMAIN_NAME>:443
+        https://gitlab.<DOMAIN_NAME>
 
 
     You will need to log in using the following credentials:
@@ -248,6 +251,7 @@ Configuration Stage 2
     .. code-block:: bash
 
         api
+        create_runner
         read_user
         read_repository
         write_repository
@@ -258,12 +262,9 @@ Configuration Stage 2
         admin_mode
 
 
-#. The next step is to run the ``deploy/init_ni-dataops.py`` and the ``deploy/runner_registration.py`` scripts to configure required users, tokens, variables, groups, clone the necessary resositories from the BIDS-flux, and the registration of the processing workforce the ``gitlab runners``. Follow these steps:
+#. Run ``deploy/runner_registration.py`` and ``deploy/init_ni-dataops.py`` to register the runners, provision the users and tokens, set CI/CD variables, and import the BIDS-flux repositories.
 
-    #. You will need to declare the following variables in your shell environment:
-
-        - **GITLAB_TOKEN** #this was defined in the previous step where we created the personal access token.
-        - **BOT_EMAIL_DOMAIN** #this can be an email domain of your choice, but it is recommended to use the same as the ``DOMAIN_NAME``.
+    #. Export ``GITLAB_TOKEN`` with the root personal access token you just created. Set ``BOT_EMAIL_DOMAIN`` to the email domain for the bot accounts, and confirm that ``GITLAB_SERVER`` and ``GITLAB_REGISTRY`` point to your GitLab instance and registry.
 
     .. important::
 
@@ -283,7 +284,7 @@ Configuration Stage 2
 
             sudo docker ps | grep gitlab-runner
 
-    #. Once you have the python environment created and activated. You need to run the following script twice, once to register the `dind gitlab runner` which will handle tasks that require running docker inside a docker container like when building images inside a docker container; and a second time to register the `untaged, bids, and processing runners` which will handle the main pipeline tasks like DICOM to BIDS conversion, and the running of derivative pipelines:
+    #. Register the Docker-in-Docker image builder on the data server. Register the untagged, BIDS, and processing runners on the processing server. Replace each example container name with the name returned by ``docker ps`` on that server.
 
         .. code-block:: bash
 
@@ -291,7 +292,7 @@ Configuration Stage 2
 
             python deploy/runner_registration.py ~/.docker/config.json deploy/dind_runner_configuration.json BIDSflux_gitlab-runner-dind.x
 
-        You can verify that the gitlab runners were registered correctly by going to the GitLab instance and checking the instance-wide runners in the amdin page settings. 
+        Verify runner registration in the GitLab Admin area.
         
         #. On the left sidebar, at the bottom, select **Admin**.
         #. Select **CI/CD** > **Runners**.
@@ -301,7 +302,7 @@ Configuration Stage 2
         .. image:: img/runners.png
             :width: 600px
 
-    #. After successfully registering the GitLab Runners, you can run the script which will finalize the configuration of the local GitLab instance. This script will show you two tokens that you will need to store in a safe place. The first token is the ``GITLAB_BOT_TOKEN`` which will be used to push the data to the GitLab instance, and the second token is the ``BIDS_API_TOKEN`` which will be used to provide access to the data in the pipelines.
+    #. After registering the runners, provision the local GitLab instance. The script prints ``DICOM_API_TOKEN`` for the receiver to push datasets and ``BIDS_API_TOKEN`` for the CI pipelines.
 
         .. code-block:: bash
 
@@ -311,60 +312,18 @@ Configuration Stage 2
 
             Make sure that you safely store the ``BIDS_API_TOKEN`` and the ``DICOM_API_TOKEN`` as you will require them for the next steps.
 
-#. If you are using storescp instead of mercure you will need to properly configure these ``.env`` variables.
+#. If you selected the DCMTK receiver, configure these settings in ``.env``.
 
     .. code-block:: bash
 
-        # Required if you are using storescp an not mercure, if using mercure these will be configured someplace else
         GITLAB_REGISTRY_PATH=registry.gitlab.${DOMAIN_NAME}/ni-dataops/containers
-        S3_URL_PATTERN='s3://s3.data-server.org/test.{ReferringPhysicianName}.{StudyDescriptionPath[1]}.dicoms'
+        S3_URL_PATTERN="s3://s3.${DOMAIN_NAME}/test.{ReferringPhysicianName}.{StudyDescriptionPath[1]}.dicoms"
         GITLAB_INDEXER_GROUP_TEMPLATE="{ReferringPhysicianName}/{StudyDescriptionPath[1]}"
 
-    #. CI_SERVER_HOST: The URL of the GitLab instance where the data will be pushed. Make sure to change the `DOMAIN_NAME_PLACEHOLDER` to the correct domain name.
-
-    #. S3_URL_PATTERN: The URL pattern for the S3 bucket where the data will be pushed to in ``MinIO``. Ideally the information used here should match the one used in the ``GITLAB_INDEXER_GROUP_TEMPLATE``.
-
-    #. GITLAB_INDEXER_GROUP_TEMPLATE: The template for the GitLab group where the data will be pushed. This should be the same as the one used in the ``S3_URL_PATTERN``.
-
-    Additionally, you will need to uncomment the following lines in the ``BIDS-flux.yml`` file corresponding to the service deployment.
-
-    .. code-block:: bash
-
-        # # this service requires:
-        # # - gitlab instance to be started
-        # # - deploy to be run to have containers repo fork
-        # # - ni-dataops/containers to have completed containers build so that image below is in registry
-        # dicom_endpoint:
-        #   image: ${GITLAB_REGISTRY_PATH}/dicom_indexer:latest
-        # #  hostname: storescp
-        # #  profiles: [dicom_endpoint]
-        #   depends_on: [gitlab, gitlab-runner-proc]
-        #   environment:
-        #     CI_SERVER_HOST: $CI_SERVER_HOST
-        #     GITLAB_BOT_USERNAME: $GITLAB_BOT_USERNAME
-        #     GITLAB_BOT_EMAIL: $GITLAB_BOT_EMAIL
-        #     STORESCP_AET: $STORESCP_AET
-        #     GITLAB_INDEXER_GROUP_TEMPLATE: "{ReferringPhysicianName}/{StudyDescriptionPath[1]}"
-        #     S3_URL_PATTERN: 's3://s3.data-server.org/test.{ReferringPhysicianName}.{StudyDescriptionPath[1]}.dicoms'
-        #   networks:
-        #     - BIDS-flux-net
-        #   secrets:
-        #     - source: dicom_bot_token
-        #       target: /var/run/secrets/dicom_bot_gitlab_token
-        #     - source: s3_id
-        #       target: /var/run/secrets/s3_id
-        #     - source: s3_key
-        #       target: /var/run/secrets/s3_secret
-
-        #   ports:
-        #     - "$STORESCP_PORT:$STORESCP_PORT"
-        #   deploy:
-        #     placement:
-        #       constraints:
-        #         - node.hostname == $DICOM_ENDPOINT_HOST
-        #   entrypoint: ["/usr/bin/storescp", "-aet", "$STORESCP_AET", "-pm", "-od", "/tmp", "-su", "", "--eostudy-timeout", "60", "--exec-on-eostudy", "python indexer/index_dicom.py", "--gitlab-url $CI_SERVER_HOST", "--storage-remote", '$S3_URL_PATTERN', "--gitlab-group-template", '$GITLAB_INDEXER_GROUP_TEMPLATE', '#p', '$STORESCP_PORT']
-    
-    If you are using mercure, you can skip to step 2 at the end of :ref:`local-stack-deployment-stage2`.
+    Use the same DICOM placeholders in the group template and the S3 bucket
+    pattern. Set ``STORESCP_AET`` and ``STORESCP_PORT`` to match the sender.
+    Verify that the ``dicom_indexer`` image is available in the configured
+    registry, then follow :ref:`storescp` to enable the receiver service.
 
 .. _local-stack-deployment-stage2:
 
@@ -377,9 +336,7 @@ Stack Deployment Stage 2
 
         sudo docker compose -f docker-compose-mercure.yml up -d
 
-    Here the `-f` tells docker compose which file to use, `-d` tells docker to run in detached mode, and up is the command to deploy the mercure services        
-    
-    You can also navigate to the Mercure GUI deployed in ``http://<DOMAIN_NAME>:8000`` and check the status/logs of the services there. If all services are up, you should see something like this:
+    Open ``http://<DOMAIN_NAME>:8000`` to check the Mercure services and their logs.
 
     .. image:: img/mercure-gui.png
         :width: 600px
@@ -399,7 +356,7 @@ Stack Deployment Stage 2
 
         .. code-block:: bash
 
-            sudo docker ps | grep mercure #identify the mercure related containers and check the logs of the indiviudal containers
+            sudo docker ps --filter name=mercure
             sudo docker logs mercure-receiver-1
             sudo docker logs mercure-dispatcher-1
             sudo docker logs mercure-cleaner-1
@@ -471,11 +428,14 @@ Stack Deployment Stage 2
         #. GIT_SSH_PORT: The port used to connect to the GitLab instance. This should be the same as the one used in the ``.env`` file.
         #. DEBUG: Set to true if you want to see the logs of the module when it is run. This is useful for debugging purposes.
 
-#. If you are using storescp then re-run the following command after you have uncommented the lines in the ``BIDS-flux.yml`` file.:
+#. For ``storescp``, deploy the updated ``BIDSflux_stack.yml`` from the Swarm manager. Export the updated ``.env`` settings and sign in to the GitLab Registry using the same Docker account that runs the deployment command.
 
     .. code-block:: bash
         
-        sudo docker stack deploy -c BIDSflux_stack.yml BIDSflux
+        set -a
+        . ./.env
+        set +a
+        sudo -E docker stack deploy --with-registry-auth -c BIDSflux_stack.yml BIDSflux
 
 
 Centralized Infrastructure

@@ -12,7 +12,7 @@
  * Arnaud Boré, Data manager (CRIUGM, Québec, CA).
  * André Cyr, Engineer (UNF & CRIUGM, Québec, CA).
  * Basile Pinsard, Data Manager (CRIUGM, Québec, CA).
- * Sean Spinney, Bioinformatician (CHUM, Québec,CA).
+ * Sean Spinney, Bioinformatician (CHUM, Québec, CA).
 
 
 ### MRI sequences
