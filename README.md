@@ -8,6 +8,7 @@ DataLad, GitLab, and MinIO. The published guides are available on
 
 - [Single-host Docker Compose](source/COMPOSE_DEPLOYMENT.rst) runs the DICOM-to-BIDS workflow on one Docker host.
 - [Public HTTPS with Let's Encrypt](source/PUBLIC_HTTPS.rst) adds certificates for GitLab and MinIO on a domain you control.
+- [HTTPS with certificates from your IT team](source/PRIVATE_HTTPS.rst) covers this branch’s Compose HTTPS option.
 - [Two-node Swarm demo with Vagrant and pyinfra](source/VAGRANT_DEPLOYMENT.rst) reproduces the Calgary data and processing servers on a Linux host.
 
 The [legacy manual Swarm guide](source/INSTALLATION.rst) records the earlier
