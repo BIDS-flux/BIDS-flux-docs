@@ -10,6 +10,7 @@ Choose a deployment
 
 - :doc:`COMPOSE_DEPLOYMENT` runs the DICOM-to-BIDS workflow on one Docker host.
 - :doc:`PUBLIC_HTTPS` adds publicly trusted certificates to the Compose stack on a domain you control.
+- :doc:`PUBLIC_IP_HTTPS` covers public HTTPS using an IPv4 address.
 - :doc:`VAGRANT_DEPLOYMENT` reproduces the separate data and processing servers on a Linux virtualization host.
 
 .. toctree::
@@ -19,6 +20,7 @@ Choose a deployment
 
    COMPOSE_DEPLOYMENT
    PUBLIC_HTTPS
+   PUBLIC_IP_HTTPS
    VAGRANT_DEPLOYMENT
    INSTALLATION
 
