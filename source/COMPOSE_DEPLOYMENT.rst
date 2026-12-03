@@ -19,14 +19,17 @@ Windows PowerShell. You need access to the GitLab repositories.
 
 .. code-block:: console
 
-   git clone --branch dev https://gitlab.unf-montreal.ca/bids-flux/local-stack.git deployment
-   git clone --branch main https://gitlab.unf-montreal.ca/bids-flux/containers.git
-   git clone --branch main https://gitlab.unf-montreal.ca/bids-flux/ci-pipelines.git
+   git clone --branch deployment-endpoints https://gitlab.unf-montreal.ca/bids-flux/local-stack.git deployment
+   git clone --branch deployment-endpoints https://gitlab.unf-montreal.ca/bids-flux/containers.git
+   git clone --branch deployment-endpoints https://gitlab.unf-montreal.ca/bids-flux/ci-pipelines.git
+   git -C containers branch main
+   git -C ci-pipelines branch main
    cd deployment
 
 The Compose stack uses the two neighboring repositories. Bootstrap imports
-their committed local ``main`` branches into GitLab. Commit changes to those
-branches before starting the stack. Updates to an existing GitLab
+their committed local ``main`` branches into GitLab. The commands above make
+local ``main`` point to the deployment-compatible source commit. Commit any
+further changes to local ``main`` before starting. Updates to existing GitLab
 ``ci-pipelines/main`` must be a fast-forward.
 
 Start on local HTTP
@@ -34,6 +37,11 @@ Start on local HTTP
 
 With ``COMPOSE_FILE`` unset, run the following from the deployment checkout.
 Use the same Compose project name and parent directory layout throughout.
+
+For host-side DataLad downloads, add ``127.0.0.1 bidsflux`` to the hosts file.
+Edit ``/etc/hosts`` on Linux and macOS or
+``C:\Windows\System32\drivers\etc\hosts`` on Windows as an administrator.
+New S3 remotes use this hostname on the configured ``MINIO_API_PORT``.
 
 .. code-block:: console
 
@@ -60,7 +68,7 @@ Check ``docker compose logs receiver`` for the listening message.
    * - GitLab SSH
      - ``localhost:2221``
    * - MinIO S3 API
-     - http://localhost:9100
+     - http://bidsflux:9100
    * - MinIO Console
      - http://localhost:9101
    * - DICOM receiver
@@ -110,71 +118,14 @@ stack. You can verify the certificate without importing it system-wide.
 
 The Windows command still verifies the certificate and hostname.
 The local CA may have no revocation endpoint for Schannel to query.
+The receiver, runner, and jobs use the same GitLab HTTPS URL as clients.
+Bootstrap shares a CA bundle with the containers for Git and S3 verification.
 
 For a DNS name you control and a publicly trusted certificate, see
 :doc:`PUBLIC_HTTPS`.
 
-Send a DICOM test study
------------------------
-
-From the deployment checkout, build the standalone sender. It downloads one
-MRI series from the HeuDiConv tutorial dataset and sets the referring physician
-to ``BIDSFlux`` and the study description to ``TEST``. After the receiver
-starts, send the complete series. These commands work in both shells.
-
-.. code-block:: console
-
-   docker build -t dicom-sender ./test/dicom-sender
-   docker run --rm --network bidsflux_default dicom-sender -aet BIDSFlux -aec BIDSFLUX receiver 2100
-
-Use ``<project-name>_default`` if you started the stack with a different
-Compose project name. Use your configured ``DICOM_AET`` for ``-aec`` if
-you changed it.
-
-To send your own test folder, mount it read-only and scan its subdirectories.
-
-.. code-block:: bash
-   :caption: Linux and macOS
-
-   dicoms="$(cd '/path/to/dicoms' && pwd)"
-   docker compose run --rm --no-deps --volume "${dicoms}:/dicoms:ro" --entrypoint storescu receiver --call BIDSFLUX --scan-directories --recurse receiver 2100 /dicoms
-
-.. code-block:: powershell
-   :caption: Windows PowerShell
-
-   $dicoms = (Resolve-Path -LiteralPath 'C:\path\to\dicoms').Path
-   docker compose run --rm --no-deps --volume "${dicoms}:/dicoms:ro" --entrypoint storescu receiver --call BIDSFLUX --scan-directories --recurse receiver 2100 /dicoms
-
-Add the same Compose file arguments used to start the stack before
-``run`` when using an HTTPS override.
-
-To send the bundled series from another machine on a trusted network, set
-``DICOM_BIND`` to the deployment server's LAN IP in the Compose environment
-file and run ``docker compose up -d receiver`` on the deployment server
-with the same Compose file arguments used at startup. Allow its published
-DICOM port from the sending machine. Build the sender on that machine and
-use the server's LAN IP or reachable hostname, published port, and called AE.
-
-.. code-block:: console
-
-   docker run --rm dicom-sender -aet BIDSFlux -aec BIDSFLUX 192.168.1.50 2110
-
-Check the study and pipelines
------------------------------
-
-By default, the receiver queues a study after 15 seconds of inactivity.
-Follow ``docker compose logs -f receiver`` and look for the study hierarchy
-in GitLab. The indexer uses the referring physician and study description
-for the group and subgroup, and the Study Instance UID to identify the
-session. The BIDS dataset registers source data at
-``sourcedata/dicoms_<SITE_UID>``. The site defaults to ``local`` and the
-receiver archives the DICOMs by default.
-
-Check the BIDS project's conversion pipeline and merge request. The
-merge-request pipeline runs Skullduggery in the anonymization stage and
-triggers the study's ``qc/mriqc`` pipeline in the QA stage when the study is
-configured for it. Use a complete MRI series to test MRIQC. Follow the
-artifact links in GitLab to inspect each report.
+See :doc:TESTING_DEPLOYMENT to send a study and check that a native clone
+can retrieve its annexed files.
 
 Stop or switch modes
 --------------------

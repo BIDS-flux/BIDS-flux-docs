@@ -3,8 +3,8 @@ Public HTTPS with Let's Encrypt
 
 Use this option on a Docker host intended to expose GitLab and MinIO. You
 need Docker Compose v2.24.4 or later and a deployment checkout containing
-``compose.letsencrypt.yaml`` and ``Caddyfile.letsencrypt``. These files are
-introduced on the deployment repository's ``feat/letsencrypt`` branch.
+``compose.letsencrypt.yaml`` and ``Caddyfile.letsencrypt``. Use DNS names on a
+domain you control. If you have a public IP and no domain, see :doc:`PUBLIC_IP_HTTPS`.
 For loopback access, see :doc:`COMPOSE_DEPLOYMENT`.
 
 Set up DNS and network access
@@ -79,9 +79,10 @@ Windows PowerShell.
    docker compose --env-file ../bidsflux-public.env -f compose.yaml -f compose.letsencrypt.yaml logs -f proxy
 
 Keep the ``letsencrypt-data`` volume so Caddy can reuse and renew its
-certificates. The runner, registry, receiver, and S3 jobs continue to use
-internal endpoints. Keep DICOM and GitLab SSH on loopback and use HTTPS
-clone URLs from other machines.
+certificates. The receiver and runner use the configured GitLab HTTPS URL.
+New DICOM, BIDS, and derivative annex remotes use the configured S3 hostname
+on port 443. Keep DICOM and GitLab SSH on loopback unless the deployment
+requires receiver access from a trusted network.
 
 Verify the deployment
 ---------------------
@@ -108,14 +109,13 @@ the system trust store.
 
 Sign in to both web interfaces, test cloning a GitLab project over HTTPS,
 and perform an authenticated read against the S3 hostname with your S3
-client. Follow :doc:`COMPOSE_DEPLOYMENT` to send a bundled study and verify
-the internal workflow after the URL change.
+client. Follow :doc:`TESTING_DEPLOYMENT` for a full ingest and download test.
 
 For a first run on a test host, add the following value to the private file
 to test issuance against the staging CA. Check the Caddy logs for
-successful issuance. Staging certificates use a test trust chain. Remove
-the setting before public use and verify that clients trust the production
-certificates.
+successful issuance. This checks certificate issuance. The default bootstrap
+trust store requires the production chain for GitLab and S3, so remove the
+staging setting before testing ingestion.
 
 .. code-block:: text
 
@@ -142,6 +142,14 @@ as ``compose.edge.yaml`` next to ``compose.yaml``.
      minio:
        environment:
          MINIO_BROWSER_REDIRECT_URL: https://minio.example.org
+     bootstrap:
+       environment:
+         GITLAB_URL: https://gitlab.example.org
+         S3_PUBLIC_ENDPOINT: https://s3.example.org
+     receiver:
+       environment:
+         GITLAB_SERVER: https://gitlab.example.org
+         S3_PUBLIC_ENDPOINT: https://s3.example.org
 
 Start Compose with that override using your private environment file.
 
@@ -171,6 +179,9 @@ upstreams, the original Host header, and the forwarded HTTPS scheme.
 If the proxy runs in Docker, attach it to the deployment network and
 use ``gitlab:80``, ``minio:9000``, and ``minio:9001`` as upstreams.
 Adjust the host ports above if you customized the base Compose ports.
+Ensure both URLs resolve and validate from Docker containers before starting
+bootstrap. For a host-based proxy, account for host firewall or router loopback
+rules when testing connectivity from Docker.
 
 For a private host, use a proxy or certificate manager that supports
 Let's Encrypt DNS-01 for your DNS provider. Give it a credential that

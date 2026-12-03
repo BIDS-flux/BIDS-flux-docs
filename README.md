@@ -8,12 +8,16 @@ DataLad, GitLab, and MinIO. The published guides are available on
 
 - [Single-host Docker Compose](source/COMPOSE_DEPLOYMENT.rst) runs the DICOM-to-BIDS workflow on one Docker host.
 - [Public HTTPS with Let's Encrypt](source/PUBLIC_HTTPS.rst) adds certificates for GitLab and MinIO on a domain you control.
-- [Let’s Encrypt for a public IPv4 address](source/PUBLIC_IP_HTTPS.rst) covers this branch’s Compose HTTPS option.
+- [Let’s Encrypt for a public IPv4 address](source/PUBLIC_IP_HTTPS.rst) uses a public IP for GitLab and a DNS alias for MinIO.
+- [HTTPS with certificates from your IT team](source/PRIVATE_HTTPS.rst) serves the stack over a private network or VPN.
 - [Two-node Swarm demo with Vagrant and pyinfra](source/VAGRANT_DEPLOYMENT.rst) reproduces the Calgary data and processing servers on a Linux host.
 
 The [legacy manual Swarm guide](source/INSTALLATION.rst) records the earlier
 installation steps. The documentation was adapted from the
 [Courtois NeuroMod documentation](https://docs.cneuromod.ca/en/latest/).
+
+[Testing the deployment](source/TESTING_DEPLOYMENT.rst) covers test DICOM ingestion,
+pipeline checks, and downloading annexed files from a fresh client clone.
 
 ## Build the documentation locally
 

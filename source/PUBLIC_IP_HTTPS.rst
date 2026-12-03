@@ -1,8 +1,11 @@
 Let’s Encrypt for a public IPv4 address
 ========================================
 
-Use this option when you have one stable public IPv4 address and no DNS name. Caddy requests a short-lived Let’s Encrypt certificate for the IP and renews it automatically. The deployment checkout must contain the ``compose.letsencrypt-ip.yaml``
-override from the ``letsencrypt-ip-certs`` branch.
+Use this option when you have a stable public IPv4 address and no purchased
+domain. The ``compose.letsencrypt-ip.yaml`` override serves GitLab on the
+public IP. MinIO needs a DNS alias that resolves to the same IP, such as
+a `nip.io name <https://nip.io/>`_. Caddy obtains and renews certificates
+for both endpoints.
 
 Prepare the host
 ----------------
@@ -18,6 +21,10 @@ if they need the Console. Allow the corresponding ports through the Docker
 host firewall. Check reachability from outside the LAN. The address below
 is reserved for documentation.
 
+The receiver and runner also connect to GitLab on the public IP. Confirm
+that the Docker host can reach its public address on port 443. A router
+that uses port forwarding may need NAT loopback for these connections.
+
 Configure and migrate
 ---------------------
 
@@ -27,6 +34,7 @@ deployment checkout and replace the placeholders.
 .. code-block:: text
 
    BIDSFLUX_PUBLIC_IP=198.51.100.10
+   BIDSFLUX_MINIO_API_HOST=s3.198-51-100-10.nip.io
    BIDSFLUX_ACME_EMAIL=admin@example.org
    MINIO_USER=replace-with-your-user
    MINIO_PASSWORD=replace-with-your-password
@@ -48,85 +56,24 @@ Verify the endpoints
 --------------------
 
 GitLab uses ``https://198.51.100.10``, the S3 API uses
-``https://198.51.100.10:9443``, and the MinIO Console uses
+``https://s3.198-51-100-10.nip.io:9443``, and the MinIO Console uses
 ``https://198.51.100.10:9444``. Substitute your address in these checks.
 Run them from a client outside the deployment network after production issuance.
 
 .. code-block:: bash
    :caption: Linux and macOS
 
-   curl --fail https://198.51.100.10:9443/minio/health/live
+   curl --fail https://s3.198-51-100-10.nip.io:9443/minio/health/live
 
 .. code-block:: powershell
    :caption: Windows PowerShell
 
-   curl.exe --fail https://198.51.100.10:9443/minio/health/live
+   curl.exe --fail https://s3.198-51-100-10.nip.io:9443/minio/health/live
 
-Sign in to both UIs, clone a GitLab project over HTTPS, and test an
-authenticated request to the MinIO S3 API. A successful Git clone and
-S3 health response verify different parts of the workflow. To verify
-dataset content access, run ``datalad get`` on an annexed file from a client
-with the appropriate storage credentials.
-
-DICOM archive and BIDS storage
-------------------------------
-
-Caddy serves the public S3 endpoint on HTTPS port 9443. Inside Compose,
-the receiver defaults to HTTP on ``minio:9000`` and saves DICOM archives
-in the ``dicom-annex`` bucket.
-
-Leave ``DICOMS_STORAGE_URL`` and ``S3_PROTOCOL`` unset in
-``../bidsflux-ip.env`` for this deployment. A metadata-only S3 check
-reached the published port 9443, but the deployed Git-annex client rejected
-the Let's Encrypt IP certificate with ``NoCommonName``.
-
-If you have an endpoint whose certificate is trusted by Git-annex on both
-the receiver and client machines, you can configure new DICOM archives by
-setting both variables in the same environment file. This example uses an
-HTTPS S3 endpoint on port 9443.
-
-.. code-block:: text
-
-   DICOMS_STORAGE_URL=s3://s3.example.org:9443/dicom-annex
-   S3_PROTOCOL=https
-
-The indexer records the host and explicit port from ``DICOMS_STORAGE_URL``
-and the transport from ``S3_PROTOCOL``. When the URL omits a port, the
-indexer uses 80 for HTTP or 443 for HTTPS.
-
-Use a DNS name for the public S3 API
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-To support Git-annex clients that reject IP-only certificates, set
-``BIDSFLUX_MINIO_API_HOST`` in ``../bidsflux-ip.env`` to a DNS name that
-resolves to the same public IPv4 address. For a demo without a purchased
-domain, a `nip.io hostname <https://nip.io/>`_ can resolve an IP embedded
-in the name. Replace the example IP octets with your own.
-
-.. code-block:: text
-
-   BIDSFLUX_MINIO_API_HOST=s3.198-51-100-10.nip.io
-
-Caddy obtains a certificate for that name and serves the MinIO API at
-``https://s3.198-51-100-10.nip.io:9443``. GitLab and the MinIO Console keep
-their IP addresses. Keep the ACME validation ports reachable so both
-certificates can renew. Apply the Compose changes before indexing a new
-study. Verify an annex upload and download using the same Git-annex builds
-that CI jobs and external clients use.
-
-The receiver sets the study's ``SITE_ID`` from ``SITE_UID`` (default
-``local``). On newly indexed studies, the pipeline uses that ID for
-``<SITE_ID>.bids-store`` and ``<SITE_ID>.bids-store.sensitive``.
-When initializing a BIDS project, the receiver sets the study's S3 variables
-from the published API endpoint. The BIDS and derivative special remotes
-record the configured S3 hostname or public IPv4 address, HTTPS, and
-port 9443.
-
-The incoming DICOM archive operation uses the receiver's separate ingest
-endpoint. Existing datasets retain the host, port, and name stored in their
-Git-annex metadata. A clone whose metadata still points to ``minio:9000``
-needs a reachable storage endpoint and an update to that remote record
-before external ``datalad get`` can work.
+New DICOM, BIDS, and derivative annex remotes use the alias on HTTPS port
+9443. The alias is required because some git-annex clients reject IP-only
+certificates with ``NoCommonName``. Use :doc:`TESTING_DEPLOYMENT` to send a study,
+verify conversion, and download annexed files from an external machine.
 
 Check issuance and renewal
 --------------------------
