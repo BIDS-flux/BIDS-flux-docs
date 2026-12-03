@@ -12,9 +12,11 @@ by your ISP or an external address check. A private or shared WAN address,
 including an address in 100.64.0.0/10, can indicate carrier-grade NAT.
 If your ISP blocks inbound connections or uses shared IPv4, arrange a
 reachable public IPv4 before proceeding. Reserve the Docker host’s LAN
-address and forward TCP 80 and 443 to it. Allow inbound TCP 9443 and 9444
-from MinIO clients. Check reachability from outside the LAN. The address
-below is reserved for documentation.
+address and forward TCP 80 and 443 to it for validation and web access.
+For external MinIO clients, forward TCP 9443 for the S3 API and TCP 9444
+if they need the Console. Allow the corresponding ports through the Docker
+host firewall. Check reachability from outside the LAN. The address below
+is reserved for documentation.
 
 Configure and migrate
 ---------------------
@@ -61,8 +63,70 @@ Run them from a client outside the deployment network after production issuance.
    curl.exe --fail https://198.51.100.10:9443/minio/health/live
 
 Sign in to both UIs, clone a GitLab project over HTTPS, and test an
-authenticated request to the MinIO S3 API. The internal runner and
-receiver continue to use their existing endpoints.
+authenticated request to the MinIO S3 API. A successful Git clone and
+S3 health response verify different parts of the workflow. To verify
+dataset content access, run ``datalad get`` on an annexed file from a client
+with the appropriate storage credentials.
+
+DICOM archive and BIDS storage
+------------------------------
+
+Caddy serves the public S3 endpoint on HTTPS port 9443. Inside Compose,
+the receiver defaults to HTTP on ``minio:9000`` and saves DICOM archives
+in the ``dicom-annex`` bucket.
+
+Leave ``DICOMS_STORAGE_URL`` and ``S3_PROTOCOL`` unset in
+``../bidsflux-ip.env`` for this deployment. A metadata-only S3 check
+reached the published port 9443, but the deployed Git-annex client rejected
+the Let's Encrypt IP certificate with ``NoCommonName``.
+
+If you have an endpoint whose certificate is trusted by Git-annex on both
+the receiver and client machines, you can configure new DICOM archives by
+setting both variables in the same environment file. This example uses an
+HTTPS S3 endpoint on port 9443.
+
+.. code-block:: text
+
+   DICOMS_STORAGE_URL=s3://s3.example.org:9443/dicom-annex
+   S3_PROTOCOL=https
+
+The indexer records the host and explicit port from ``DICOMS_STORAGE_URL``
+and the transport from ``S3_PROTOCOL``. When the URL omits a port, the
+indexer uses 80 for HTTP or 443 for HTTPS.
+
+Use a DNS name for the public S3 API
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+To support Git-annex clients that reject IP-only certificates, set
+``BIDSFLUX_MINIO_API_HOST`` in ``../bidsflux-ip.env`` to a DNS name that
+resolves to the same public IPv4 address. For a demo without a purchased
+domain, a `nip.io hostname <https://nip.io/>`_ can resolve an IP embedded
+in the name. Replace the example IP octets with your own.
+
+.. code-block:: text
+
+   BIDSFLUX_MINIO_API_HOST=s3.198-51-100-10.nip.io
+
+Caddy obtains a certificate for that name and serves the MinIO API at
+``https://s3.198-51-100-10.nip.io:9443``. GitLab and the MinIO Console keep
+their IP addresses. Keep the ACME validation ports reachable so both
+certificates can renew. Apply the Compose changes before indexing a new
+study. Verify an annex upload and download using the same Git-annex builds
+that CI jobs and external clients use.
+
+The receiver sets the study's ``SITE_ID`` from ``SITE_UID`` (default
+``local``). On newly indexed studies, the pipeline uses that ID for
+``<SITE_ID>.bids-store`` and ``<SITE_ID>.bids-store.sensitive``.
+When initializing a BIDS project, the receiver sets the study's S3 variables
+from the published API endpoint. The BIDS and derivative special remotes
+record the configured S3 hostname or public IPv4 address, HTTPS, and
+port 9443.
+
+The incoming DICOM archive operation uses the receiver's separate ingest
+endpoint. Existing datasets retain the host, port, and name stored in their
+Git-annex metadata. A clone whose metadata still points to ``minio:9000``
+needs a reachable storage endpoint and an update to that remote record
+before external ``datalad get`` can work.
 
 Check issuance and renewal
 --------------------------
