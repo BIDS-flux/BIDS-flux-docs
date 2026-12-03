@@ -6,36 +6,67 @@ conversion, and quality control on one Docker host. It runs GitLab, GitLab
 Runner, MinIO, and the DCMTK receiver with the original Python indexer. To
 reproduce the separate data and processing servers, see :doc:`VAGRANT_DEPLOYMENT`.
 
-Get the deployment and source repositories
-------------------------------------------
+Startup requirements
+--------------------
 
-Install Git and Docker Compose v2 with a Linux container engine that supports
-privileged containers. On macOS and Windows, use Docker Desktop in Linux
-container mode. A first start builds images and downloads their dependencies.
-Give Docker enough memory and disk space for GitLab and the pipeline jobs.
+Install Git for your operating system. Use a Docker installation that runs
+Linux containers and permits privileged containers for the GitLab runner's job
+engine. `Official Git installation guide <https://git-scm.com/install/>`_
 
-From a workspace directory, run these commands in a Linux or macOS shell or
-Windows PowerShell. You need access to the GitLab repositories.
+- **Windows.** Install and start Docker Desktop in Linux container mode.
+  `Docker Desktop for Windows <https://docs.docker.com/desktop/setup/install/windows-install/>`_
+- **macOS.** Install and start Docker Desktop. Compose is included.
+  `Docker Desktop for Mac <https://docs.docker.com/desktop/setup/install/mac-install/>`_
+- **Linux.** Install Docker Engine and the Compose plugin for your distribution.
+  `Docker Engine <https://docs.docker.com/engine/install/>`_ and
+  `the Docker Compose plugin <https://docs.docker.com/compose/install/linux/>`_
+
+Allow enough memory and disk space for GitLab, the image builds, and the
+pipeline jobs. You need permission to clone the three GitLab repositories.
+The initial build and pipeline jobs also need network access to their image
+registries and data sources.
+
+Confirm that Git and Compose are available and that the Docker engine reports
+``linux``. These commands work in a Linux or macOS shell and in Windows
+PowerShell.
 
 .. code-block:: console
 
-   git clone --branch deployment-endpoints https://gitlab.unf-montreal.ca/bids-flux/local-stack.git deployment
-   git clone --branch deployment-endpoints https://gitlab.unf-montreal.ca/bids-flux/containers.git
-   git clone --branch deployment-endpoints https://gitlab.unf-montreal.ca/bids-flux/ci-pipelines.git
-   git -C containers branch main
-   git -C ci-pipelines branch main
-   cd deployment
+   git --version
+   docker compose version
+   docker info --format '{{.OSType}}'
 
-The Compose stack uses the two neighboring repositories. Bootstrap imports
-their committed local ``main`` branches into GitLab. The commands above make
-local ``main`` point to the deployment-compatible source commit. Commit any
-further changes to local ``main`` before starting. Updates to existing GitLab
-``ci-pipelines/main`` must be a fast-forward.
+Clone the deployment and its source repositories
+------------------------------------------------
+
+Create or open a workspace directory. Run the three clones from that same
+directory in a Linux or macOS shell or Windows PowerShell. Each clone checks
+out the repository's default branch, ``main``.
+
+.. code-block:: console
+
+   git clone https://gitlab.unf-montreal.ca/bids-flux/local-stack.git deployment
+   git clone https://gitlab.unf-montreal.ca/bids-flux/containers.git
+   git clone https://gitlab.unf-montreal.ca/bids-flux/ci-pipelines.git
+
+Keep the checkouts as sibling directories so Compose can find the sources.
+
+.. code-block:: text
+
+   bidsflux-workspace/
+       deployment/
+       containers/
+       ci-pipelines/
+
+The ``containers`` checkout provides the DICOM receiver and the Dockerfiles
+for the CI images. The ``ci-pipelines`` checkout provides the GitLab CI
+templates. Bootstrap imports the source repositories from local ``main``.
+The pipelines fetch the separate ``bids-containers`` dataset when they need it.
 
 Start on local HTTP
 -------------------
 
-With ``COMPOSE_FILE`` unset, run the following from the deployment checkout.
+With ``COMPOSE_FILE`` unset, run the following from the workspace directory.
 Use the same Compose project name and parent directory layout throughout.
 
 For host-side DataLad downloads, add ``127.0.0.1 bidsflux`` to the hosts file.
@@ -45,6 +76,7 @@ New S3 remotes use this hostname on the configured ``MINIO_API_PORT``.
 
 .. code-block:: console
 
+   cd deployment
    docker compose up -d --build
    docker compose ps -a
    docker compose logs -f bootstrap
@@ -124,7 +156,7 @@ Bootstrap shares a CA bundle with the containers for Git and S3 verification.
 For a DNS name you control and a publicly trusted certificate, see
 :doc:`PUBLIC_HTTPS`.
 
-See :doc:TESTING_DEPLOYMENT to send a study and check that a native clone
+See :doc:`TESTING_DEPLOYMENT` to send a study and check that a native clone
 can retrieve its annexed files.
 
 Stop or switch modes
@@ -136,3 +168,6 @@ Before changing modes on an existing install, stop it with those arguments,
 then start the desired mode using the same project name. Reserve
 ``down --volumes`` for a deliberate reset of the GitLab, MinIO, and receiver
 state.
+
+When upgrading an existing installation, the deployed ``ci-pipelines/main``
+must accept a fast-forward from the local source checkout.
