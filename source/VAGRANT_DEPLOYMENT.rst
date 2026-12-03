@@ -11,8 +11,10 @@ Prepare the virtualization host
 
 Install Vagrant 2.2 or later, libvirt with QEMU/KVM, GNU Make, Git, curl,
 OpenSSH, Python 3.10 or later, and pipx. Enable hardware virtualization
-and set up your account to manage libvirt. Install the libvirt plugin
-and pyinfra from a Linux shell.
+and set up your account to manage libvirt. `Vagrant installation guide
+<https://developer.hashicorp.com/vagrant/install>`_
+
+Install the libvirt plugin and pyinfra from a Linux shell.
 
 .. code-block:: bash
 
@@ -43,19 +45,20 @@ resource overrides and ``vagrant-demo/TODO.md`` for open tasks.
 Start the virtual machines
 --------------------------
 
-Check out the documentation branch containing ``vagrant-demo``. The host
-needs access to the four upstream GitLab repositories in ``.gitmodules``.
-Run these steps in order from the docs checkout on the Linux host.
+Clone this documentation repository on the Linux host. Access to the four
+upstream GitLab repositories in ``.gitmodules`` is required for ``make init``.
 
 .. code-block:: bash
 
-   cd vagrant-demo
+   git clone https://github.com/BIDS-flux/BIDS-flux-docs.git
+   cd BIDS-flux-docs/vagrant-demo
    make init
    make up
    make deploy
    make status
 
-``make init`` checks out the pinned commits. ``make up`` boots both VMs.
+``make init`` checks out the pinned stack and source repositories under
+``vagrant-demo/sourcedata``. ``make up`` boots both VMs.
 ``make deploy`` installs prerequisites over SSH, initializes Swarm on
 ``data``, joins ``proc``, and deploys the stack. Review and confirm the
 pyinfra prompts. GitLab can take several minutes to start.
@@ -100,6 +103,8 @@ with your SSH login.
 
 Use the same loopback URLs on your client while the tunnel is open.
 
+.. _check-vagrant-deployment:
+
 Check services and stop the demo
 --------------------------------
 
@@ -115,8 +120,10 @@ target prints diagnostics and can exit successfully even if an endpoint
 fails. The demo's backlog identifies two image gaps. The processing
 worker needs a local copy of the Calgary runner image and the DICOM
 endpoint needs the indexer image in GitLab's registry. Wait for those
-tasks to be ready before attempting an ingest test. The PR also lists
-DICOM sample replay as a follow-up.
+tasks to be ready before attempting an ingest test. The bundled Compose
+sender commands in :doc:`TESTING_DEPLOYMENT` use the single-host Compose
+network. Use the endpoints and services of the pinned Swarm stack when
+testing this demo.
 
 Run ``make halt`` on the Linux host to stop the VMs and keep their data.
 Use ``make destroy`` only when you intend to remove both VMs and their disks.

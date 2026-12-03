@@ -41,18 +41,15 @@ deployment checkout and replace the placeholders.
    MINIO_USER=replace-with-your-user
    MINIO_PASSWORD=replace-with-your-password
 
-Keep the old Docker context, project name, and existing site settings.
-Rotate demo credentials while the stack is still local and check that existing studies can access storage.
-For a migration, stop the previous mode using its original Compose files
-and environment arguments with ``down`` to preserve named volumes.
-Then run these commands from the deployment checkout in Linux/macOS or
-Windows PowerShell.
+For an existing stack, follow :ref:`compose-migration-checklist` first.
+Replace the demo MinIO credentials before exposing the stack. Run these
+commands from the deployment checkout on Linux, macOS, or Windows PowerShell.
 
 .. code-block:: console
 
    docker compose --env-file ../bidsflux-ip.env -f compose.yaml -f compose.letsencrypt-ip.yaml config --quiet
    docker compose --env-file ../bidsflux-ip.env -f compose.yaml -f compose.letsencrypt-ip.yaml up -d --build
-   docker compose --env-file ../bidsflux-ip.env -f compose.yaml -f compose.letsencrypt-ip.yaml logs -f proxy
+   docker compose --env-file ../bidsflux-ip.env -f compose.yaml -f compose.letsencrypt-ip.yaml logs -f proxy bootstrap
 
 Verify the endpoints
 --------------------
@@ -80,20 +77,28 @@ verify conversion, and download annexed files from an external machine.
 Check issuance and renewal
 --------------------------
 
-For a staging test, add the following to the private environment file.
+On a test host with the validation ports available, add the following to the
+private environment file.
 
 .. code-block:: text
 
    BIDSFLUX_ACME_CA=https://acme-staging-v02.api.letsencrypt.org/directory
 
-Check the proxy logs for issuance. Staging certificates are for testing.
-After testing, remove this setting and recreate the proxy to use the
-production issuer. Keep the ``letsencrypt-ip-data`` volume and keep
-validation ports reachable so Caddy can renew the certificate. Check the
-certificate in your browser on all three ports. Confirm the IP address
-appears in the SAN, check the issuer, serial number, and expiration, and
-check them again after a scheduled renewal. Let’s Encrypt IP certificates
-last just over six days.
+Run the staging proxy by itself and check issuance for the public IP and
+the S3 DNS alias.
+
+.. code-block:: console
+
+   docker compose --env-file ../bidsflux-ip.env -f compose.yaml -f compose.letsencrypt-ip.yaml up -d --no-deps proxy
+   docker compose --env-file ../bidsflux-ip.env -f compose.yaml -f compose.letsencrypt-ip.yaml logs -f proxy
+
+Remove the staging setting and run the full startup command to use the
+production issuer. Keep the ``letsencrypt-ip-data`` volume and leave the
+validation ports reachable for renewal. For GitLab and the Console, check
+that the IP address appears in the certificate's subject alternative names.
+For S3, check for the DNS alias. Compare the issuer, serial number, and
+expiration after a scheduled renewal. Let’s Encrypt IP certificates last
+just over six days.
 
 See the `Let’s Encrypt IP certificate announcement <https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability>`_.
 

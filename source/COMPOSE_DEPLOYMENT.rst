@@ -12,8 +12,7 @@ source repositories.
 Start on local HTTP
 -------------------
 
-With ``COMPOSE_FILE`` unset, run the following from the workspace directory.
-Use the same Compose project name and parent directory layout throughout.
+Run the following from the workspace directory with ``COMPOSE_FILE`` unset.
 
 For host-side DataLad downloads, add ``127.0.0.1 bidsflux`` to the hosts file.
 Edit ``/etc/hosts`` on Linux and macOS or
@@ -23,7 +22,7 @@ New S3 remotes use this hostname on the configured ``MINIO_API_PORT``.
 .. code-block:: console
 
    cd deployment
-   docker compose up -d --build
+   docker compose -f compose.yaml up -d --build
    docker compose ps -a
    docker compose logs -f bootstrap
 
@@ -67,7 +66,8 @@ to choose different credentials.
 Use local HTTPS
 ---------------
 
-Use Compose v2.24.4 or later. Add ``127.0.0.1 bidsflux`` to your hosts file
+From the ``deployment`` directory, use the local HTTPS override. Add
+``127.0.0.1 bidsflux`` to your hosts file
 with administrator privileges. On Linux and macOS, edit ``/etc/hosts``. On
 Windows, open Notepad as administrator and edit
 ``C:\Windows\System32\drivers\etc\hosts``. Add the override to the base
@@ -81,8 +81,9 @@ Compose file. The explicit file arguments work in both shells.
 Open GitLab at ``https://bidsflux:8443``, the MinIO S3 API at
 ``https://bidsflux:9443``, and the MinIO Console at ``https://bidsflux:9444``.
 Caddy issues a certificate from its local CA. Import only the exported
-public CA into the browser or user trust store on clients that use this
-stack. You can verify the certificate without importing it system-wide.
+public CA into the trust store used by your browser, Git, and git-annex.
+Keep the ``local-https-data`` volume so clients can keep using the same CA.
+The following checks can use the exported CA file directly.
 
 .. code-block:: bash
    :caption: Linux and macOS
@@ -108,12 +109,9 @@ can retrieve its annexed files.
 Stop or switch modes
 --------------------
 
-Run ``docker compose down`` with the same Compose files, private environment
-file, and project name used for startup. This preserves named volumes.
-Before changing modes on an existing install, stop it with those arguments,
-then start the desired mode using the same project name. Reserve
-``down --volumes`` for a deliberate reset of the GitLab, MinIO, and receiver
-state.
+To stop the stack, run ``docker compose down`` with the same Compose files,
+private environment file, and project name used for startup. Named volumes
+are preserved.
 
-When upgrading an existing installation, the deployed ``ci-pipelines/main``
-must accept a fast-forward from the local source checkout.
+For a change of mode or an upgrade, follow :ref:`compose-migration-checklist`
+before retiring the previous endpoints.

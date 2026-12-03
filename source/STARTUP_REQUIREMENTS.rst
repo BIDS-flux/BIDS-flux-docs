@@ -7,8 +7,9 @@ Install Git for your operating system before cloning the deployment sources.
 Install Docker for Compose deployments
 --------------------------------------
 
-Use a Docker installation that runs Linux containers and permits privileged
-containers for the GitLab runner's job engine.
+Use Docker with Linux containers and support for privileged containers for
+the GitLab runner's job engine. Use Compose v2.24.4 or later for the HTTPS
+overrides.
 
 - **Windows.** Install and start Docker Desktop in Linux container mode.
   `Docker Desktop for Windows <https://docs.docker.com/desktop/setup/install/windows-install/>`_
@@ -59,12 +60,38 @@ for the CI images. The ``ci-pipelines`` checkout provides the GitLab CI
 templates. Bootstrap imports the source repositories from local ``main``.
 The pipelines fetch the separate ``bids-containers`` dataset when they need it.
 
-Continue with your deployment guide.
+Choose your Compose configuration
+---------------------------------
 
-- :doc:`COMPOSE_DEPLOYMENT`
-- :doc:`PUBLIC_HTTPS`
-- :doc:`PUBLIC_IP_HTTPS`
-- :doc:`PRIVATE_HTTPS`
+Use ``compose.yaml`` in every mode. Start in the ``deployment`` directory
+and add the override for the mode you choose.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Deployment guide
+     - Compose override
+     - Private environment file in the workspace
+   * - :doc:`COMPOSE_DEPLOYMENT` on HTTP
+     - Base file only
+     - Optional
+   * - :doc:`COMPOSE_DEPLOYMENT` with local HTTPS
+     - ``compose.local-https.yaml``
+     - Optional
+   * - :doc:`PUBLIC_HTTPS`
+     - ``compose.letsencrypt.yaml``
+     - ``bidsflux-public.env``
+   * - :doc:`PUBLIC_IP_HTTPS`
+     - ``compose.letsencrypt-ip.yaml``
+     - ``bidsflux-ip.env``
+   * - :doc:`PRIVATE_HTTPS`
+     - ``compose.private-https.yaml``
+     - ``bidsflux-private.env``
+
+Keep credentials in a private file outside the Git checkout. Shell variables
+with the same names can override that file. Use the same Compose files, project
+name, and environment file when checking logs, sending test data with Compose,
+updating services, or stopping the stack.
 
 Prepare for the Vagrant demo
 ----------------------------

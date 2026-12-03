@@ -60,24 +60,15 @@ permissions on Linux or macOS or the file's Security tab on Windows.
    MINIO_USER=replace-with-your-user
    MINIO_PASSWORD=replace-with-your-password
 
-Keep the existing Docker context, Compose project name, and any site
-settings such as ``SITE_UID``. Copy relevant settings into the private file
-and check for shell variables that override it. If the existing stack uses
-the demo MinIO credentials, replace them while the stack is still local.
-Restart with the new credentials and update any study-level S3 variables
-that override the shared values. Check that an existing study can still read
-storage before enabling public access.
-
-Stop the existing stack with the files, environment, and project name
-used for startup. Use ``down`` without ``--volumes`` to preserve data. From
-the deployment checkout, run the same commands on Linux, macOS, or
-Windows PowerShell.
+For an existing stack, follow :ref:`compose-migration-checklist` first.
+Replace the demo MinIO credentials before exposing the stack. Run the same
+commands from the deployment checkout on Linux, macOS, or Windows PowerShell.
 
 .. code-block:: console
 
    docker compose --env-file ../bidsflux-public.env -f compose.yaml -f compose.letsencrypt.yaml config --quiet
    docker compose --env-file ../bidsflux-public.env -f compose.yaml -f compose.letsencrypt.yaml up -d --build
-   docker compose --env-file ../bidsflux-public.env -f compose.yaml -f compose.letsencrypt.yaml logs -f proxy
+   docker compose --env-file ../bidsflux-public.env -f compose.yaml -f compose.letsencrypt.yaml logs -f proxy bootstrap
 
 Keep the ``letsencrypt-data`` volume so Caddy can reuse and renew its
 certificates. The receiver and runner use the configured GitLab HTTPS URL.
@@ -112,15 +103,28 @@ Sign in to both web interfaces, test cloning a GitLab project over HTTPS,
 and perform an authenticated read against the S3 hostname with your S3
 client. Follow :doc:`TESTING_DEPLOYMENT` for a full ingest and download test.
 
-For a first run on a test host, add the following value to the private file
-to test issuance against the staging CA. Check the Caddy logs for
-successful issuance. This checks certificate issuance. The default bootstrap
-trust store requires the production chain for GitLab and S3, so remove the
-staging setting before testing ingestion.
+Test certificate issuance
+-------------------------
+
+On a test host with ports 80 and 443 available, add this value to the
+private environment file for a staging issuance test.
 
 .. code-block:: text
 
    BIDSFLUX_ACME_CA=https://acme-staging-v02.api.letsencrypt.org/directory
+
+Run the proxy by itself so the test can finish before bootstrap checks the
+GitLab and S3 certificates.
+
+.. code-block:: console
+
+   docker compose --env-file ../bidsflux-public.env -f compose.yaml -f compose.letsencrypt.yaml up -d --no-deps proxy
+   docker compose --env-file ../bidsflux-public.env -f compose.yaml -f compose.letsencrypt.yaml logs -f proxy
+
+Confirm issuance for all three names. Remove the staging setting and run
+the full startup command to use the production issuer. Recheck the
+certificates from a client before sending a study.
+`Let's Encrypt staging environment <https://letsencrypt.org/docs/staging-environment/>`_
 
 If issuance fails, check DNS and firewall rules for each hostname and
 check that TCP 80 and 443 reach Caddy without another service intercepting

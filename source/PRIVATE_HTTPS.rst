@@ -38,18 +38,15 @@ deployment checkout and replace the placeholders.
    MINIO_USER=replace-with-your-user
    MINIO_PASSWORD=replace-with-your-password
 
-Keep the old Docker context, project name, and existing site settings.
-Carry forward existing MinIO credentials or rotate them while the stack is local and verify existing studies can still access storage.
-For a migration, stop the previous mode using its original Compose files
-and environment arguments with ``down`` to preserve named volumes.
-Then run these commands from the deployment checkout in Linux/macOS or
+For an existing stack, follow :ref:`compose-migration-checklist` first.
+Run these commands from the deployment checkout on Linux, macOS, or
 Windows PowerShell.
 
 .. code-block:: console
 
    docker compose --env-file ../bidsflux-private.env -f compose.yaml -f compose.private-https.yaml config --quiet
    docker compose --env-file ../bidsflux-private.env -f compose.yaml -f compose.private-https.yaml up -d --build
-   docker compose --env-file ../bidsflux-private.env -f compose.yaml -f compose.private-https.yaml logs -f proxy
+   docker compose --env-file ../bidsflux-private.env -f compose.yaml -f compose.private-https.yaml logs -f proxy bootstrap
 
 Verify private HTTPS
 --------------------
@@ -57,17 +54,19 @@ Verify private HTTPS
 GitLab uses ``https://bidsflux.internal.example.org``, the S3 API uses
 ``https://bidsflux.internal.example.org:9443``, and the MinIO Console uses
 ``https://bidsflux.internal.example.org:9444``. Substitute your address in these checks.
-Use a client on the private network. Install the IT root CA in its trust store or provide it with curl’s --cacert option.
+Use a client on the private network. Copy the public ``root-ca.pem`` to this
+client and use it for the checks below. Install the CA in the trust store used
+by your browser, Git, and git-annex before testing the full workflow.
 
 .. code-block:: bash
    :caption: Linux and macOS
 
-   curl --fail https://bidsflux.internal.example.org:9443/minio/health/live
+   curl --fail --cacert ./root-ca.pem https://bidsflux.internal.example.org:9443/minio/health/live
 
 .. code-block:: powershell
    :caption: Windows PowerShell
 
-   curl.exe --fail https://bidsflux.internal.example.org:9443/minio/health/live
+   curl.exe --fail --ssl-revoke-best-effort --cacert ./root-ca.pem https://bidsflux.internal.example.org:9443/minio/health/live
 
 The receiver and runner use the private GitLab HTTPS URL. New DICOM, BIDS,
 and derivative remotes use the private S3 URL on port 9443. See
@@ -86,9 +85,16 @@ Validate and reload the running proxy using the same Compose arguments.
 
 Check the new expiration date and certificate chain from a private
 client. If validation fails, restore the previous pair before reloading.
-Use the same procedure when IT rotates the issuing CA, and distribute
-the new trust anchor to clients first. Update ``root-ca.pem``, recreate
-bootstrap to regenerate the trust bundle, and restart the runner and receiver.
+When IT rotates the issuing CA, distribute the new trust anchor to clients
+first and update ``root-ca.pem`` on the Docker host. After reloading the proxy,
+recreate bootstrap to regenerate the bundle used by the runner and receiver.
+Wait for bootstrap to exit successfully before restarting those services.
+
+.. code-block:: console
+
+   docker compose --env-file ../bidsflux-private.env -f compose.yaml -f compose.private-https.yaml up -d --no-deps --force-recreate bootstrap
+   docker compose --env-file ../bidsflux-private.env -f compose.yaml -f compose.private-https.yaml wait bootstrap
+   docker compose --env-file ../bidsflux-private.env -f compose.yaml -f compose.private-https.yaml restart runner receiver
 
 For loopback HTTPS and the other deployment options, see
 :doc:`COMPOSE_DEPLOYMENT`.
