@@ -31,6 +31,16 @@ Deployment
    INSTALLATION
    TESTING_DEPLOYMENT
 
+Reference
+---------
+
+- :doc:`OVERVIEW` describes the platform and deployment layouts.
+- :doc:`CONFIGURATION` explains receiver settings, CI endpoints, and access.
+- :doc:`USAGE` describes ingestion, conversion, review, and dataset releases.
+- :doc:`GLOSSARY` defines the terms used in the guides.
+- :doc:`RELEASES` explains how to identify deployment revisions and study releases.
+- :doc:`AUTHORS` and :doc:`ACKNOWLEDGMENT` record the team and documentation credit.
+
 .. toctree::
    :maxdepth: 2
    :hidden:

@@ -3,21 +3,28 @@ BIDS-flux platform overview
 
 .. image:: img/Overview.png
 
-Welcome to the documentation for the BIDS-flux neuroinformatics platform. This site covers deployment, configuration, and use of the BIDS-flux infrastructure.
+BIDS-flux supports neuroimaging data acquisition, storage, and processing.
+It uses DataLad to version datasets, GitLab to orchestrate workflows, and
+MinIO for annexed file content.
 
 Deployment guides
 -----------------
 
-- :doc:`COMPOSE_DEPLOYMENT` shows how to run the workflow on one Docker host.
-- :doc:`PUBLIC_HTTPS` adds publicly trusted certificates to the Compose stack using a domain you control.
-- :doc:`VAGRANT_DEPLOYMENT` reproduces the separate data and processing servers on a Linux virtualization host.
+Start with :doc:`STARTUP_REQUIREMENTS` to prepare a host and choose a
+deployment. Follow :doc:`COMPOSE_DEPLOYMENT` for one Docker host or
+:doc:`VAGRANT_DEPLOYMENT` to reproduce the separate Calgary data and
+processing servers. After startup, use :doc:`TESTING_DEPLOYMENT` to verify
+the workflow and :doc:`CONFIGURATION` for the Compose settings.
 
 About
 -----
 
 In the age of data-driven research, managing large-scale, high-quality datasets is essential but remains complex and resource-intensive. Scientific data collection, curation, and sharing often follow sequential phases, limiting real-time observability and operational improvements. Adhering to FAIR principles (Findability, Accessibility, Interoperability, and Reusability) is crucial, alongside ethical and security considerations, especially for human research data.
 
-To address these challenges, we have developed a scalable FAIR data management platform tailored for neuroimaging research. Built on BIDS standards and Datalad, this platform integrates GitLab for workflow orchestration and MinIO for object storage. It enables continuous data ingestion from multiple sources (MRI, RedCap, Biopac), standardization (heudiconv, phys2bids), anonymization, quality control (MRIQC), and reproducible processing with BIDSApps.
+The single-host Compose stack accepts DICOM studies, converts them to BIDS
+with HeuDiConv, and runs configured validation and quality-control jobs.
+Site deployments can also integrate sources such as REDCap and Biopac,
+run additional BIDS Apps, or participate in federated data sharing.
 
 Leveraging Git decentralization and federated dataset management, our platform allows multiple sites to contribute data independently while ensuring robust version control and long-term archival (e.g., DataVerse). Given the vulnerabilities of centralized digital infrastructures, this distributed approach enhances research resilience.
 
@@ -33,38 +40,38 @@ The **BIDS-flux** infrastructure is built around **FAIR principles** to ensure t
 Findable
 ^^^^^^^^
 
-- All datasets are structured using the **BIDS standard**, ensuring consistent metadata and organization.
-- Persistent identifiers (e.g., DOIs, dataset UUIDs) allow datasets to be easily referenced and discovered.
+- Converted datasets use the **BIDS standard** for consistent metadata and organization.
+- Dataset identifiers and published DOIs help readers reference the relevant data and versions.
 - Comprehensive metadata indexing enables efficient search and retrieval within repositories.
 
 Accessible
 ^^^^^^^^^^
 
-- Data is stored in a **GitLab-hosted Datalad repository**, enabling controlled access via standard authentication mechanisms.
-- Object storage (**MinIO**) ensures scalable and secure access to raw and processed datasets.
-- Researchers can retrieve datasets through command-line tools, APIs, or web interfaces while maintaining security and ethical compliance.
+- GitLab hosts DataLad repository history and links between datasets.
+- MinIO stores annexed content such as DICOM archives and NIfTI files.
+- Researchers use the appropriate GitLab and S3 permissions to retrieve datasets and their content.
 
 Interoperable
 ^^^^^^^^^^^^^
 
 - Data follows the **BIDS standard**, ensuring compatibility with a wide range of neuroimaging and scientific tools.
 - Standardized formats (e.g., **NIfTI for MRI, JSON for metadata**) enable seamless integration with automated workflows.
-- The use of **Datalad and Git-annex** allows interoperability across different storage systems and computing environments.
+- **DataLad and git-annex** support datasets across different storage systems and computing environments.
 
 Reusable
 ^^^^^^^^
 
-- **Datalad provenance tracking** ensures every dataset version and modification is documented, enabling reproducibility and re-usability.
-- Containerized processing workflows (**BIDSApps**) ensure consistency across different computational environments.
-
-.. note::
-
-   This documentation is a work in progress, and we are continuously updating and expanding it to provide you with the most comprehensive and helpful information. Thank you for your patience.
+- **DataLad** records dataset revisions and provenance for tracked processing runs.
+- Containerized processing workflows (**BIDS Apps**) support reproducibility across computing environments.
 
 Resulting Standardized Data Structure
 -------------------------------------
 
-The resulting data structure follows the BIDS standard, ensuring that all datasets are well-organized and easily accessible for analysis and sharing. Each dataset includes raw imaging data Sourcedata/dicoms, bids data, and processed derivatives (fmriprep, qsiprep, qsirecon), all version-controlled and linked through Datalad inside GitLab (You can explore this structure in: `NKI-RS dataset <https://gitlab.unf-montreal.ca/Milham/NKI-RS>`_).
+A study links archived DICOM source data, converted BIDS data, and configured
+derivative datasets in GitLab. The :doc:`USAGE` reference describes the
+single-host study layout and conversion workflow. The
+`NKI-RS dataset <https://gitlab.unf-montreal.ca/Milham/NKI-RS>`_ is an example
+of a site dataset.
 
 .. image:: img/bids_structure_example.png
 
@@ -77,23 +84,21 @@ Sites collecting data for the same project can use this structure and integrate 
 Hardware Requirements
 ---------------------
 
-The **BIDS-flux** infrastructure is designed to scale and adapt flexibly to various hardware setups, typically including:
+The single-host deployment runs GitLab, MinIO, DICOM reception, and pipeline
+jobs on one Docker host. Allocate memory and storage for GitLab, image builds,
+and the planned workloads. See :doc:`STARTUP_REQUIREMENTS`.
 
-- **Two servers or virtual machines (VMs) per site**:
-  
-  - A dedicated **Data Server** for data ingestion, management, and storage.
-  - A dedicated **Processing Server** optimized for data processing and analysis.
-  - Accessible only to the local site, with no external access.
-
-- **One centralized data repository** to aggregate data from multiple sites, enabling efficient collaboration, centralized data management, backups, and sharing of BIDS-compatible derivatives.
-- Widely accessible to the scientific community, with controlled access to sensitive data.
+Larger installations can split ingestion and storage from processing across
+two servers or VMs. The :doc:`VAGRANT_DEPLOYMENT` guide lists the allocations
+for its two-VM demo. Multi-site projects can add a centralized repository
+for controlled sharing of eligible data and derivatives.
 
 Example deployment for C-PIP
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 The `Canadian Paediatric Imaging Platform (C-PIP) <https://cpip.org/>`_ is a three-year longitudinal study involving approximately 750 participants. Each participant undergoes annual MRI scans and neuropsychological assessments. The team manages the data and derivatives according to the Brain Imaging Data Structure (BIDS) standard.
 
-Hardware specifications for C-PIP include:
+The following hardware figures describe the C-PIP site example.
 
 **Compute resources per local server**:
  - CPUs: Intel® Xeon® Gold processors, totaling 32 cores per server (approximately 128 vCPUs available for virtualization).
@@ -114,7 +119,8 @@ This modular approach allows flexibility and scalability to efficiently handle l
 Software Stack
 --------------
 
-**BIDS-flux** is built to work on a **Linux** operating system with the following software stack:
+The single-host stack runs Linux containers on Docker. See
+:doc:`STARTUP_REQUIREMENTS` for the host installation options.
 
 Local software
 ^^^^^^^^^^^^^^
@@ -123,19 +129,22 @@ Each site runs its own local services.
 
 - **Docker** - Containerization and reproducibility https://docs.docker.com/
 - **Git** - Version control for code and data https://git-scm.com/doc
-- **Mercure** - Data ingestion and curation https://mercure-imaging.org/docs/
-- **Datalad** - Version control for large-scale data https://docs.datalad.org/en/stable/index.html
-- **GitLab** - Workflow orchestration and version control https://docs.gitlab.com/
-- **MinIO** - Object storage for raw and processed data https://min.io/docs/minio/linux/index.html
-- **Heudiconv** - DICOM to BIDS conversion https://heudiconv.readthedocs.io/en/latest/
+- **DCMTK storescp** and the Python indexer - DICOM ingestion in the Compose stack
+- **Mercure** - DICOM routing and curation in legacy site deployments
+- **DataLad** and **git-annex** - Dataset history, links, and file management
+- **GitLab** and **GitLab Runner** - Repository hosting and CI jobs
+- **MinIO** - S3-compatible storage for annexed content
+- **Caddy** - HTTPS and reverse proxying in the Compose stack
+- **HeuDiConv** - DICOM-to-BIDS conversion
+- **BIDS Validator**, **Skullduggery**, and **MRIQC** - Validation, defacing, and quality control
 - **NiPreps** - Neuroimaging preprocessing tools https://www.nipreps.org/
-- **BIDSApps** - Containerized reproducible processing workflows
-- **NeuroLibre** (coming soon) - Executable, reproducible preprints
-- **DataVerse** (coming soon) - Long-term archival and publication
-- **BinderHub** (coming soon) - Interactive exploration and analysis
+- **BIDS Apps** - Containerized processing workflows
 
 Centralized services
 ^^^^^^^^^^^^^^^^^^^^
+
+Multi-site deployments can use additional services for federation, controlled
+sharing, analysis, or archival. The C-PIP design includes the following tools.
 
 - **Docker** - Containerization and reproducibility https://docs.docker.com/
 - **Git** - Version control for code and data https://git-scm.com/doc
