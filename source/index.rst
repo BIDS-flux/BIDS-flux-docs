@@ -5,19 +5,17 @@ BIDS-flux manages neuroimaging data and automates processing with BIDS,
 DataLad, GitLab, and MinIO. See :doc:`OVERVIEW` for the platform and its
 hardware requirements.
 
-Follow :doc:`STARTUP_REQUIREMENTS` to prepare your host and clone the
-deployment sources.
+Deployment
+----------
 
-Choose a deployment
--------------------
-
+- :doc:`STARTUP_REQUIREMENTS` covers software installation and repository checkout.
 - :doc:`COMPOSE_DEPLOYMENT` runs the DICOM-to-BIDS workflow on one Docker host.
 - :doc:`PUBLIC_HTTPS` adds publicly trusted certificates to the Compose stack on a domain you control.
 - :doc:`PUBLIC_IP_HTTPS` covers public HTTPS using an IPv4 address.
 - :doc:`PRIVATE_HTTPS` covers private HTTPS using your IT team’s certificates.
 - :doc:`VAGRANT_DEPLOYMENT` reproduces the separate data and processing servers on a Linux virtualization host.
-
-After startup, see :doc:`TESTING_DEPLOYMENT` to verify the DICOM-to-BIDS workflow.
+- :doc:`INSTALLATION` records the legacy manual Swarm deployment.
+- :doc:`TESTING_DEPLOYMENT` verifies DICOM ingestion, pipelines, and downloads after startup.
 
 .. toctree::
    :maxdepth: 2
@@ -29,9 +27,9 @@ After startup, see :doc:`TESTING_DEPLOYMENT` to verify the DICOM-to-BIDS workflo
    PUBLIC_HTTPS
    PUBLIC_IP_HTTPS
    PRIVATE_HTTPS
-   TESTING_DEPLOYMENT
    VAGRANT_DEPLOYMENT
    INSTALLATION
+   TESTING_DEPLOYMENT
 
 .. toctree::
    :maxdepth: 2
