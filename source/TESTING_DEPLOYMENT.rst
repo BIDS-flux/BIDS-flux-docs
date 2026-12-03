@@ -163,3 +163,6 @@ recorded endpoint with the next mode's URL. An existing annex remote keeps
 its recorded host, port, and protocol after the switch. Test an existing
 study before retiring its storage endpoint. Then index a fresh test study
 to verify the new defaults.
+
+If the proxy is recreated with a different Docker address, rerun bootstrap
+with the same Compose arguments to refresh the runner's hostname mappings.
