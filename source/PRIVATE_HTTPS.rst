@@ -5,6 +5,8 @@ Use this option for a host reachable over a private network or VPN. Caddy
 serves a certificate your IT team issued for the private DNS name.
 Use the ``compose.private-https.yaml`` override.
 
+Complete :doc:`STARTUP_REQUIREMENTS` before configuring private HTTPS.
+
 Prepare the private host
 ------------------------
 

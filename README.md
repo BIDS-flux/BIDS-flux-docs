@@ -4,6 +4,9 @@ BIDS-flux manages neuroimaging data and automates processing with BIDS,
 DataLad, GitLab, and MinIO. The published guides are available on
 [Read the Docs](https://bids-flux-docs.readthedocs.io/en/latest/).
 
+Start with [Startup requirements](source/STARTUP_REQUIREMENTS.rst) for software
+installation and repository checkout.
+
 ## Choose a deployment
 
 - [Single-host Docker Compose](source/COMPOSE_DEPLOYMENT.rst) runs the DICOM-to-BIDS workflow on one Docker host.

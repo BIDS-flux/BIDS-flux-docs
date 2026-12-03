@@ -7,6 +7,8 @@ public IP. MinIO needs a DNS alias that resolves to the same IP, such as
 a `nip.io name <https://nip.io/>`_. Caddy obtains and renews certificates
 for both endpoints.
 
+Complete :doc:`STARTUP_REQUIREMENTS` before configuring public-IP HTTPS.
+
 Prepare the host
 ----------------
 

@@ -5,6 +5,9 @@ BIDS-flux manages neuroimaging data and automates processing with BIDS,
 DataLad, GitLab, and MinIO. See :doc:`OVERVIEW` for the platform and its
 hardware requirements.
 
+Follow :doc:`STARTUP_REQUIREMENTS` to prepare your host and clone the
+deployment sources.
+
 Choose a deployment
 -------------------
 
@@ -21,6 +24,7 @@ After startup, see :doc:`TESTING_DEPLOYMENT` to verify the DICOM-to-BIDS workflo
    :hidden:
    :caption: Deployment
 
+   STARTUP_REQUIREMENTS
    COMPOSE_DEPLOYMENT
    PUBLIC_HTTPS
    PUBLIC_IP_HTTPS

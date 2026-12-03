@@ -6,6 +6,7 @@ need Docker Compose v2.24.4 or later and a deployment checkout containing
 ``compose.letsencrypt.yaml`` and ``Caddyfile.letsencrypt``. Use DNS names on a
 domain you control. If you have a public IP and no domain, see :doc:`PUBLIC_IP_HTTPS`.
 For loopback access, see :doc:`COMPOSE_DEPLOYMENT`.
+Complete :doc:`STARTUP_REQUIREMENTS` before configuring public HTTPS.
 
 Set up DNS and network access
 -----------------------------
