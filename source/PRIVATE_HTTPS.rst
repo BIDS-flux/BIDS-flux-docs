@@ -48,15 +48,39 @@ Windows PowerShell.
    docker compose --env-file ../bidsflux-private.env -f compose.yaml -f compose.private-https.yaml up -d --build
    docker compose --env-file ../bidsflux-private.env -f compose.yaml -f compose.private-https.yaml logs -f proxy bootstrap
 
+Compose publishes Caddy's HTTPS ports on the address set by
+``BIDSFLUX_PRIVATE_BIND``. GitLab SSH and DICOM default to IPv4 loopback on
+the Docker host.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Service
+     - Example address
+     - Host TCP binding
+   * - GitLab
+     - ``https://bidsflux.internal.example.org``
+     - ``192.168.1.50:443``
+   * - MinIO S3 API
+     - ``https://bidsflux.internal.example.org:9443``
+     - ``192.168.1.50:9443``
+   * - MinIO Console
+     - ``https://bidsflux.internal.example.org:9444``
+     - ``192.168.1.50:9444``
+   * - GitLab SSH
+     - ``127.0.0.1:2221``
+     - ``127.0.0.1:2221``
+   * - DICOM receiver
+     - ``127.0.0.1:2110``, called AE ``BIDSFLUX``
+     - ``127.0.0.1:2110``
+
 Verify private HTTPS
 --------------------
 
-GitLab uses ``https://bidsflux.internal.example.org``, the S3 API uses
-``https://bidsflux.internal.example.org:9443``, and the MinIO Console uses
-``https://bidsflux.internal.example.org:9444``. Substitute your address in these checks.
-Use a client on the private network. Copy the public ``root-ca.pem`` to this
-client and use it for the checks below. Install the CA in the trust store used
-by your browser, Git, and git-annex before testing the full workflow.
+Use a client on the private network and substitute your configured private
+hostname in these checks. Copy the public ``root-ca.pem`` to the client.
+Install the CA in the trust store used by your browser, Git, and git-annex
+before testing the full workflow.
 
 .. code-block:: bash
    :caption: Linux and macOS

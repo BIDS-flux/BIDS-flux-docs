@@ -35,6 +35,8 @@ the ``main`` and ``latest`` tags on ``datalad``, ``datalad-apptainer``, and
 ``bids-validator``. The receiver starts after bootstrap exits successfully.
 Check ``docker compose logs receiver`` for the listening message.
 
+The default TCP ports bind to IPv4 loopback on the Docker host.
+
 .. list-table::
    :header-rows: 1
 
@@ -50,6 +52,11 @@ Check ``docker compose logs receiver`` for the listening message.
      - http://localhost:9101
    * - DICOM receiver
      - ``127.0.0.1:2110``, called AE ``BIDSFLUX``
+
+Across the single-host Compose modes, a DICOM sender on the deployment's
+Docker network uses ``receiver:2100``. The GitLab container registry is
+available to CI jobs on that network at ``gitlab:5050``. See
+:doc:`CONFIGURATION` for receiver settings.
 
 GitLab creates the initial ``root`` password. If the initial password file
 has expired, use the second command to reset the password interactively.
@@ -78,8 +85,24 @@ Compose file. The explicit file arguments work in both shells.
    docker compose -f compose.yaml -f compose.local-https.yaml up -d --build
    docker compose -f compose.yaml -f compose.local-https.yaml cp proxy:/data/caddy/pki/authorities/local/root.crt ./bidsflux-local-ca.crt
 
-Open GitLab at ``https://bidsflux:8443``, the MinIO S3 API at
-``https://bidsflux:9443``, and the MinIO Console at ``https://bidsflux:9444``.
+The default TCP ports bind to IPv4 loopback on the Docker host.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Service
+     - Default address
+   * - GitLab
+     - ``https://bidsflux:8443``
+   * - GitLab SSH
+     - ``127.0.0.1:2221``
+   * - MinIO S3 API
+     - ``https://bidsflux:9443``
+   * - MinIO Console
+     - ``https://bidsflux:9444``
+   * - DICOM receiver
+     - ``127.0.0.1:2110``, called AE ``BIDSFLUX``
+
 Caddy issues a certificate from its local CA. Import only the exported
 public CA into the trust store used by your browser, Git, and git-annex.
 Keep the ``local-https-data`` volume so clients can keep using the same CA.

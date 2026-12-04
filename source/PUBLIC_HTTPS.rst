@@ -70,11 +70,38 @@ commands from the deployment checkout on Linux, macOS, or Windows PowerShell.
    docker compose --env-file ../bidsflux-public.env -f compose.yaml -f compose.letsencrypt.yaml up -d --build
    docker compose --env-file ../bidsflux-public.env -f compose.yaml -f compose.letsencrypt.yaml logs -f proxy bootstrap
 
+Compose publishes Caddy's TCP ports 80 and 443 on all host interfaces by
+default. GitLab SSH and DICOM default to IPv4 loopback on the Docker host.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Service
+     - Example address
+     - Host TCP port
+   * - GitLab
+     - ``https://gitlab.example.org``
+     - ``443``
+   * - MinIO S3 API
+     - ``https://s3.example.org``
+     - ``443``
+   * - MinIO Console
+     - ``https://minio.example.org``
+     - ``443``
+   * - HTTP redirects and ACME HTTP validation
+     - ``http://gitlab.example.org``, ``http://s3.example.org``, ``http://minio.example.org``
+     - ``80``
+   * - GitLab SSH
+     - ``127.0.0.1:2221``
+     - ``2221``
+   * - DICOM receiver
+     - ``127.0.0.1:2110``, called AE ``BIDSFLUX``
+     - ``2110``
+
 Keep the ``letsencrypt-data`` volume so Caddy can reuse and renew its
 certificates. The receiver and runner use the configured GitLab HTTPS URL.
 New DICOM, BIDS, and derivative annex remotes use the configured S3 hostname
-on port 443. Keep DICOM and GitLab SSH on loopback unless the deployment
-requires receiver access from a trusted network.
+on port 443.
 
 Verify the deployment
 ---------------------
@@ -161,6 +188,31 @@ Start Compose with that override using your private environment file.
 .. code-block:: console
 
    docker compose --env-file ../bidsflux-public.env -f compose.yaml -f compose.edge.yaml up -d --build
+
+The example host-based proxy serves the HTTPS addresses on TCP port 443
+and connects to the following Compose ports on the Docker host.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Service
+     - Example client address
+     - Compose address on the Docker host
+   * - GitLab
+     - ``https://gitlab.example.org``
+     - ``127.0.0.1:8180``
+   * - MinIO S3 API
+     - ``https://s3.example.org``
+     - ``127.0.0.1:9100``
+   * - MinIO Console
+     - ``https://minio.example.org``
+     - ``127.0.0.1:9101``
+   * - GitLab SSH
+     - ``127.0.0.1:2221`` on the Docker host
+     - ``127.0.0.1:2221``
+   * - DICOM receiver
+     - ``127.0.0.1:2110`` on the Docker host, called AE ``BIDSFLUX``
+     - ``127.0.0.1:2110``
 
 For a Caddy instance running directly on the Docker host, add these
 sites using your actual DNS names. Other reverse proxies need the same

@@ -66,11 +66,40 @@ pyinfra prompts. GitLab can take several minutes to start.
 Access GitLab and finish provisioning
 -------------------------------------
 
-Open GitLab at ``https://127.0.0.1:8443`` on the Linux host or use the SSH
-tunnel below. The MinIO Console is at ``http://127.0.0.1:9090`` and the
-S3 API is at ``http://127.0.0.1:9000``. The demo uses a self-signed
-GitLab certificate. Verify it against the certificate in the data VM
-before trusting it on your client.
+Vagrant forwards the following TCP ports from IPv4 loopback on the Linux
+host to the ``data`` VM. Open GitLab on the Linux host or use the SSH tunnel
+below.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Service
+     - Default address on the Linux host
+     - Data VM TCP port
+   * - GitLab HTTPS
+     - ``https://127.0.0.1:8443``
+     - ``443``
+   * - GitLab HTTP
+     - ``http://127.0.0.1:8080``
+     - ``80``
+   * - GitLab SSH
+     - ``127.0.0.1:2223``
+     - ``222``
+   * - GitLab container registry
+     - ``127.0.0.1:5050``
+     - ``5050``
+   * - MinIO S3 API
+     - ``http://127.0.0.1:9000``
+     - ``9000``
+   * - MinIO Console
+     - ``http://127.0.0.1:9090``
+     - ``9090``
+   * - Data VM SSH
+     - ``127.0.0.1:2222``
+     - ``22``
+
+The demo uses a self-signed GitLab certificate. Verify it against the
+certificate in the data VM before trusting it on your client.
 
 Sign in using the GitLab root password from the first-deploy output.
 Create a short-lived root personal access token for the post-install

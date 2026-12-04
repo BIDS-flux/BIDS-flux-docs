@@ -51,12 +51,39 @@ commands from the deployment checkout on Linux, macOS, or Windows PowerShell.
    docker compose --env-file ../bidsflux-ip.env -f compose.yaml -f compose.letsencrypt-ip.yaml up -d --build
    docker compose --env-file ../bidsflux-ip.env -f compose.yaml -f compose.letsencrypt-ip.yaml logs -f proxy bootstrap
 
+Compose publishes Caddy's TCP ports 80, 443, 9443, and 9444 on all host
+interfaces by default. GitLab SSH and DICOM default to IPv4 loopback on the
+Docker host.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Service
+     - Example address
+     - Host TCP port
+   * - GitLab
+     - ``https://198.51.100.10``
+     - ``443``
+   * - MinIO S3 API
+     - ``https://s3.198-51-100-10.nip.io:9443``
+     - ``9443``
+   * - MinIO Console
+     - ``https://198.51.100.10:9444``
+     - ``9444``
+   * - HTTP redirect and ACME HTTP validation
+     - ``http://198.51.100.10``
+     - ``80``
+   * - GitLab SSH
+     - ``127.0.0.1:2221``
+     - ``2221``
+   * - DICOM receiver
+     - ``127.0.0.1:2110``, called AE ``BIDSFLUX``
+     - ``2110``
+
 Verify the endpoints
 --------------------
 
-GitLab uses ``https://198.51.100.10``, the S3 API uses
-``https://s3.198-51-100-10.nip.io:9443``, and the MinIO Console uses
-``https://198.51.100.10:9444``. Substitute your address in these checks.
+Substitute your configured S3 hostname in these checks.
 Run them from a client outside the deployment network after production issuance.
 
 .. code-block:: bash
