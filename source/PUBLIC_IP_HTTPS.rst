@@ -51,6 +51,13 @@ commands from the deployment checkout on Linux, macOS, or Windows PowerShell.
    docker compose --env-file ../bidsflux-ip.env -f compose.yaml -f compose.letsencrypt-ip.yaml up -d --build
    docker compose --env-file ../bidsflux-ip.env -f compose.yaml -f compose.letsencrypt-ip.yaml logs -f proxy bootstrap
 
+Once a fresh GitLab instance has initialized, retrieve its initial
+``root`` password. When migrating, sign in with the existing password.
+
+.. code-block:: console
+
+   docker compose --env-file ../bidsflux-ip.env -f compose.yaml -f compose.letsencrypt-ip.yaml exec gitlab cat /etc/gitlab/initial_root_password
+
 Compose publishes Caddy's TCP ports 80, 443, 9443, and 9444 on all host
 interfaces by default. GitLab SSH and DICOM default to IPv4 loopback on the
 Docker host.

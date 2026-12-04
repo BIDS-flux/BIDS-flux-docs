@@ -239,12 +239,8 @@ Configuration Stage 2
         https://gitlab.<DOMAIN_NAME>
 
 
-    You will need to log in using the following credentials:
-
-    .. code-block:: bash
-
-        username: root
-        password: <gitlab_root_password> #as it was created using the deploy/generate_secrets.sh script
+    Once GitLab starts, sign in as ``root`` using the password from the
+    private file you used to create the ``gitlab_root_password`` Swarm secret.
 
     Once you are logged in, go to the settings and create a new `personal access token <https://docs.gitlab.com/user/profile/personal_access_tokens/#create-a-personal-access-token>`_. Make sure to select the following scopes:
 

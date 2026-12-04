@@ -48,6 +48,13 @@ Windows PowerShell.
    docker compose --env-file ../bidsflux-private.env -f compose.yaml -f compose.private-https.yaml up -d --build
    docker compose --env-file ../bidsflux-private.env -f compose.yaml -f compose.private-https.yaml logs -f proxy bootstrap
 
+Once a fresh GitLab instance has initialized, retrieve its initial
+``root`` password. When migrating, sign in with the existing password.
+
+.. code-block:: console
+
+   docker compose --env-file ../bidsflux-private.env -f compose.yaml -f compose.private-https.yaml exec gitlab cat /etc/gitlab/initial_root_password
+
 Compose publishes Caddy's HTTPS ports on the address set by
 ``BIDSFLUX_PRIVATE_BIND``. GitLab SSH and DICOM default to IPv4 loopback on
 the Docker host.

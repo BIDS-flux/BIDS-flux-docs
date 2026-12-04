@@ -101,7 +101,10 @@ below.
 The demo uses a self-signed GitLab certificate. Verify it against the
 certificate in the data VM before trusting it on your client.
 
-Sign in using the GitLab root password from the first-deploy output.
+After GitLab starts, sign in as ``root`` with the password from the
+first-deploy output. The demo provisions the password through a Swarm
+secret and saves the secret-generation output on the ``data`` VM at
+``/opt/bidsflux/stack/.secrets-output``.
 Create a short-lived root personal access token for the post-install
 step. Use the ``api`` scope for the provisioning scripts. If the instance
 enforces Admin Mode for administrative API calls, include ``admin_mode``.

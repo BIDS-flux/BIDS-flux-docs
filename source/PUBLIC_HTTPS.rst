@@ -70,6 +70,13 @@ commands from the deployment checkout on Linux, macOS, or Windows PowerShell.
    docker compose --env-file ../bidsflux-public.env -f compose.yaml -f compose.letsencrypt.yaml up -d --build
    docker compose --env-file ../bidsflux-public.env -f compose.yaml -f compose.letsencrypt.yaml logs -f proxy bootstrap
 
+Once a fresh GitLab instance has initialized, retrieve its initial
+``root`` password. When migrating, sign in with the existing password.
+
+.. code-block:: console
+
+   docker compose --env-file ../bidsflux-public.env -f compose.yaml -f compose.letsencrypt.yaml exec gitlab cat /etc/gitlab/initial_root_password
+
 Compose publishes Caddy's TCP ports 80 and 443 on all host interfaces by
 default. GitLab SSH and DICOM default to IPv4 loopback on the Docker host.
 
@@ -188,6 +195,13 @@ Start Compose with that override using your private environment file.
 .. code-block:: console
 
    docker compose --env-file ../bidsflux-public.env -f compose.yaml -f compose.edge.yaml up -d --build
+
+For a fresh GitLab instance, retrieve the initial ``root`` password after
+GitLab initializes.
+
+.. code-block:: console
+
+   docker compose --env-file ../bidsflux-public.env -f compose.yaml -f compose.edge.yaml exec gitlab cat /etc/gitlab/initial_root_password
 
 The example host-based proxy serves the HTTPS addresses on TCP port 443
 and connects to the following Compose ports on the Docker host.

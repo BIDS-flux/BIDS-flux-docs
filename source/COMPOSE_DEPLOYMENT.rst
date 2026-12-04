@@ -26,6 +26,23 @@ New S3 remotes use this hostname on the configured ``MINIO_API_PORT``.
    docker compose ps -a
    docker compose logs -f bootstrap
 
+Once a fresh GitLab instance has initialized, retrieve its initial
+``root`` password from the deployment checkout. If you selected a project
+with ``-p`` or supplied an ``--env-file`` at startup, pass the same options
+to the password command.
+
+.. code-block:: console
+
+   docker compose exec gitlab cat /etc/gitlab/initial_root_password
+
+If you have lost the password and the initial password file has been removed,
+reset the password interactively. Use the same Compose files and options as
+you used to start GitLab.
+
+.. code-block:: console
+
+   docker compose exec gitlab gitlab-rake "gitlab:password:reset[root]"
+
 On first start, GitLab initializes and bootstrap provisions the shared
 ``ni-dataops`` group, bot users and tokens, CI/CD variables, and the runners.
 Bootstrap seeds the container repository with the ``ci.skip`` push option and
@@ -58,14 +75,6 @@ Docker network uses ``receiver:2100``. The GitLab container registry is
 available to CI jobs on that network at ``gitlab:5050``. See
 :doc:`CONFIGURATION` for receiver settings.
 
-GitLab creates the initial ``root`` password. If the initial password file
-has expired, use the second command to reset the password interactively.
-
-.. code-block:: console
-
-   docker compose exec gitlab cat /etc/gitlab/initial_root_password
-   docker compose exec gitlab gitlab-rake "gitlab:password:reset[root]"
-
 The default MinIO credentials are ``bidsflux`` and ``bidsflux-local-demo``.
 Set ``MINIO_USER`` and ``MINIO_PASSWORD`` in a private Compose environment file
 to choose different credentials.
@@ -84,6 +93,14 @@ Compose file. The explicit file arguments work in both shells.
 
    docker compose -f compose.yaml -f compose.local-https.yaml up -d --build
    docker compose -f compose.yaml -f compose.local-https.yaml cp proxy:/data/caddy/pki/authorities/local/root.crt ./bidsflux-local-ca.crt
+
+Once a fresh GitLab instance has initialized, retrieve its initial
+``root`` password. When switching an existing instance to HTTPS, sign in
+with its current password.
+
+.. code-block:: console
+
+   docker compose -f compose.yaml -f compose.local-https.yaml exec gitlab cat /etc/gitlab/initial_root_password
 
 The default TCP ports bind to IPv4 loopback on the Docker host.
 
